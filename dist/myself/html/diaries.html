@@ -1,0 +1,4518 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>你的日记</title>
+<meta name="color-scheme" content="light dark">
+<style>
+.word-count {
+  font-size: 14px;
+  margin-left: 12px;
+  color: var(--muted);
+  font-family: "Georgia", "Times New Roman", "Songti SC", serif;
+  letter-spacing: 0.08em;
+}
+.word-count::before {
+  content: "— ";
+  opacity: .5;
+}
+
+:root {
+  --bg: #f7f7fb; --paper: #ffffff; --ink: #141414; --muted: #6b7280;
+  --primary: #3b82f6; --radius: 16px; --shadow: 0 10px 25px rgba(17, 24, 39, 0.08);
+  --maxw: 860px; --code-bg: #0b1020; --code-ink: #d6e1ff;
+  --background-image: url('background.png');
+}
+[data-theme="dark"] {
+  --bg: #0b0e14; --paper: #0f131b; --ink: #e5e7eb; --muted: #9aa3b2;
+  --background-image: none;
+}
+
+html, body { height: 100%; }
+body {
+  margin: 0; padding: 32px 16px 120px;
+  min-height: 100vh;
+  background-attachment: fixed;
+  background-image: var(--background-image);
+  background-size: cover;
+  background-position: center;
+  background-color: var(--bg);
+  color: var(--ink);
+  font: 16px/1.65 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.wrap { max-width: var(--maxw); margin: 0 auto; position: relative; }
+
+.topbar { display:flex; align-items:center; justify-content:space-between; gap: 12px; margin-bottom: 28px; flex-wrap: wrap; }
+.brand { display:flex; align-items:center; gap:8px; font-weight: 700; font-size: 18px; opacity:.9; }
+.brand img { height: 24px; width: 24px; object-fit: contain; }
+.actions { display:flex; gap: 8px; align-items:center; flex-wrap: wrap; }
+.btn {
+  appearance: none; border: 1px solid rgba(0,0,0,.08);
+  background: var(--paper); color: var(--ink);
+  padding: 8px 14px; border-radius: 12px; cursor: pointer;
+  box-shadow: var(--shadow); transition: transform .06s ease, box-shadow .2s ease, opacity .2s ease;
+  display:flex; align-items:center; justify-content:center; gap:4px;
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 12px 28px rgba(17,24,39,.12); }
+.btn.primary { background: var(--primary); color: #fff; border-color: transparent; }
+
+#searchInput {
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(0,0,0,.08);
+  outline: none;
+  width: 220px;
+  transition: box-shadow .2s ease;
+  background: var(--paper);
+  color: var(--ink);
+}
+#searchInput:focus { box-shadow: 0 0 0 2px rgba(59,130,246,.3); border-color: var(--primary); }
+
+.timeline { position: relative; margin-left: 40px; }
+.timeline::before {
+  content: ''; position: absolute; top:0; bottom:0; left:15px;
+  width: 4px; background: var(--primary); border-radius: 2px;
+}
+.diary { position: relative; margin-left: 40px; background: linear-gradient(180deg, rgba(255,255,255,.8), rgba(255,255,255,.9)), var(--paper);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin: 18px 0 28px;
+  border:1px solid rgba(0,0,0,.06); cursor: default; transition: transform .08s ease; }
+.diary:hover { transform: translateY(-2px); }
+[data-theme="dark"] .diary { background: linear-gradient(180deg, rgba(15,19,27,.85), rgba(15,19,27,.92)), var(--paper); border-color: rgba(255,255,255,.06); }
+
+.diary::before {
+  content: ''; position: absolute; left: -25px; top: 28px; width: 10px; height: 10px;
+  background: var(--primary); border-radius: 50%;
+}
+
+.meta { display:flex; flex-wrap: wrap; align-items: baseline; gap: 10px 16px; color: var(--muted); font-size: 14px; }
+.date { font-weight: 700; color: var(--ink); font-size: 18px; }
+.weekday { padding: 2px 8px; border-radius: 999px; border:1px solid rgba(0,0,0,.08); }
+
+.title { margin: 14px 0 10px; font-size: 24px; line-height: 1.35; letter-spacing:.2px; }
+.content { margin-top: 8px; }
+.content p { margin: 10px 0 14px; }
+.content img { max-width: 100%; height: auto; border-radius: 12px; display:block; margin: 12px auto; box-shadow: 0 8px 24px rgba(0,0,0,.14); }
+mark { background-color: yellow; }
+.content blockquote {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont,
+               "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-style: italic;
+  color: var(--muted);
+}
+.footer { text-align:center; color: var(--muted); margin-top: 40px; font-size: 14px; }
+.to-top { position: fixed; right: 18px; bottom: 18px; z-index: 10; }
+
+@media print {
+  body { background: #fff; padding: 0; }
+  .topbar, .to-top { display: none; }
+  .diary { box-shadow: none; border: none; page-break-inside: avoid; }
+}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <img src="./logo.png" alt="logo" />
+      <span>你的日记</span>
+      <span id="wordCount" class="word-count">共0字</span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="toggle-theme" title="切换主题">切换主题</button>
+      <input type="text" id="searchInput" placeholder="输入关键字或日期...">
+      <button class="btn primary" id="searchBtn" title="搜索">搜索</button>
+    </div>
+  </div>
+
+  <div class="timeline">
+    
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-05-24</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[16:55:54]<br />
+去40分钟车程的地方划船玩<br />
+体验了单人/双人版皮划艇，<br />
+单人的比双人的轻松好多，<br />
+可能因为船小桨轻吧，还可以躺车盲划<br />
+好玩。躺着晒太阳的感觉还挺好的。<br />
+没本地人会享受，有小朋友趴在板后当引擎的，有躺在板子上看书的，还有让狗狗站在浮板头上的，居多花样。<br />
+大臂很酸，不知明天会不会戴上痛苦面具</p>
+<p>[20:27:09]<br />
+下午烧烤<br />
+大龙虾是真的好吃，就是有点小贵<br />
+倒划也挺好玩，<br />
+坐在船上看落日，<br />
+湖面上橙色的波光粼粼的倒影<br />
+强光下大鹅和独木舟的剪影很美丽</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-05-22</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:35:57]<br />
+晚上室友齐上阵，<br />
+5个人玩任天堂高尔夫⛳<br />
+节目效果太好了，笑得肚子疼，最近最开心的一集</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-05-17</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[19:22:54]<br />
+窗外一整天狂风大作的</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-05-11</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[16:25]</p>
+<p>室友之间开玩笑</p>
+<p>mac mini禁止休眠，ppt放【你的电脑已被入侵，解锁联系(303)-405-1100】，电脑鼠标断电</p>
+<p>甚至放的电话还是丹佛球场的电话，我们都在讨论他第一反应会是什么，群里蹲消息</p>
+<p>没想到他先给学校it发了个闻讯，然后还在导师在的微信群里发是谁干的，笑死，没想到真会上当</p>
+<p>[22:33]</p>
+<p>11个小时打完最后的生还者Last of Us第一部的重制版，后劲有点大</p>
+<p>我是先看的美剧再玩得游戏，有些章节的场景会有种似曾相识的感觉（教堂的燃烧和长颈鹿）</p>
+<p>11小时在3A游戏里真的不算长，它没有像大表哥二一样完全重建出一个世界，却一环扣一环，并能在细节和叙事的完整性上做到几乎无可挑剔。</p>
+<p>场景上，落日昏黄的余晖下的小镇，背光照耀神性十足的教堂，高层断墙爬满绿叶，长颈鹿探头吃草。</p>
+<p><img alt="图片110" src="./Pictures/110.jpg" /></p>
+<p><img alt="图片109" src="./Pictures/109.jpg" /></p>
+<p>细节的把握也很到位，每间破碎的房子摆着就很老美的家具，加上bgm的烘托就很能让人情绪有所起伏。</p>
+<p>当然更能让人有所起伏的还是剧情中隐含的对人性的探索与思考。男主joel在疫情爆发的时候失去了自己12岁的女儿Sarah，</p>
+<p>现在又要送年纪相仿对病毒免疫的ellie到医院，一路上和 Tess、Tommy、Sam、David 交错而过，每个人的命运都像一面镜子，照出了这个世界的残忍。最终的joel面临两个选项，1：让营地里的科学家取出ellie脑中的组织，杀死ellie但或许能够做出疫苗，给世界会到疫情爆发前的世界一点希望 2：在闯出医院，回到自己兄弟Tommy的小社区中。最终joel先择了第二个选线， 面对 Ellie 醒来后的质疑，他俯瞰着tommy所在的部落，平静地说出‘还有很多免疫者‘的谎言，故事就这么结束了。</p>
+<p>什么时候国产3A能跳脱出4大名著，武侠修仙的反式，创造出这样有深度却不晦涩难懂的游戏啊。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-05-10</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[16:25]</p>
+<p>室友之间开玩笑</p>
+<p>mac mini禁止休眠，ppt放【你的电脑已被入侵，解锁联系(303)-405-1100】，电脑鼠标断电</p>
+<p>甚至放的电话还是丹佛球场的电话，我们都在讨论他第一反应会是什么，群里蹲消息</p>
+<p>没想到他先给学校it发了个闻讯，然后还在导师在的微信群里发是谁干的，笑死，没想到真会上当</p>
+<p>[22:33]</p>
+<p>11个小时打完最后的生还者Last of Us第一部的重制版，后劲有点大</p>
+<p>我是先看的美剧再玩得游戏，有些章节的场景会有种似曾相识的感觉（教堂的燃烧和长颈鹿）</p>
+<p>11小时在3A游戏里真的不算长，它没有像大表哥二一样完全重建出一个世界，却一环扣一环，并能在细节和叙事的完整性上做到几乎无可挑剔。</p>
+<p>场景上，落日昏黄的余晖下的小镇，背光照耀神性十足的教堂，高层断墙爬满绿叶，长颈鹿探头吃草。</p>
+<p>细节的把握也很到位，每间破碎的房子摆着就很老美的家具，加上bgm的烘托就很能让人情绪有所起伏。</p>
+<p>当然更能让人有所起伏的还是剧情中隐含的对人性的探索与思考。男主joel在疫情爆发的时候失去了自己12岁的女儿Sarah，</p>
+<p>现在又要送年纪相仿对病毒免疫的ellie到医院，一路上和 Tess、Tommy、Sam、David 交错而过，每个人的命运都像一面镜子，照出了这个世界的残忍。最终的joel面临两个选项，1：让营地里的科学家取出ellie脑中的组织，杀死ellie但或许能够做出疫苗，给世界会到疫情爆发前的世界一点希望 2：在闯出医院，回到自己兄弟Tommy的小社区中。最终joel先择了第二个选线， 面对 Ellie 醒来后的质疑，他俯瞰着tommy所在的部落，平静地说出‘还有很多免疫者‘的谎言，故事就这么结束了。</p>
+<p>什么时候国产3A能跳脱出4大名著，武侠修仙的反式，创造出这样有深度却不晦涩难懂的游戏啊。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-05-07</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[22:02:42]<br />
+学校的canvas，线上授课平台竟然被黑了<br />
+xhs上有帖子说黑客要每个学校付1000万美元赎金，夸张啊。<br />
+ai对网安的影响不容小视啊，<br />
+anthropic的担忧竟然有理诶。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-05-03</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:23:36]<br />
+同学的妈妈来开会顺带家里做客<br />
+吃火锅，吃得巨饱，走不动道了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-04-28</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[16:26:12]<br />
+家里客厅大扫除<br />
+完全变样了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-04-25</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[19:31:46]<br />
+今天研会组织的春游<br />
+我的评价是有点出乎意料，<br />
+因为没有统一时间出发，<br />
+大家的进度完全不一样，<br />
+阴差阳错我们变成“拆散”大团体的小团体的了。<br />
+先到海滩，阴天风又大就直接转场去了。</p>
+<p>我得评价是坐了一天车，在后排吃前排的狗粮吃的，时常会心一笑啊。抓头发嘟嘟嘴的，很亲昵啊。</p>
+<p>[22:53:37]<br />
+哦，对<br />
+老美有的时候就很社交恐怖分子<br />
+吃中饭，旁边两个老姐吃完要走，<br />
+冷不丁就直接对我们冒了一句中文的你好<br />
+可能是被亚裔称赞口音好正反馈的次数多了吧<br />
+没想到竟然在上海呆了25年，<br />
+还去杭州徒步，直到老杭州这个梗</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-04-21</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[21:54:06]<br />
+晚上骑车取餐<br />
+道路尽头的云很有层次，<br />
+喜欢雨过天晴是空气的清新</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-04-20</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[09:16:43]<br />
+竟然梦见窗外有一只长颈鹿。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-04-17</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[11:29:48]<br />
+路上是真能看到朋友互相拥抱啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-04-15</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[23:32:10]<br />
+昨天励志--<br />
+﻿有可能还是得逼自己一下，明天不看视频，小说，只写文章和申请</p>
+<p>今天下午还是在刷﻿稍候播放列表里的视频<br />
+只有傍晚+晚上看了点书<br />
+干了一些活</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-04-14</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:55:31]<br />
+回到家的第一天<br />
+老热闹了，4个人在我房间一起玩杀戮尖塔</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-04-12</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[19:33:17]<br />
+到的还是晚了一点<br />
+山上白天应该还下过雪，路中还有些学<br />
+怕晚上开雪路就没有开到tunnel view看日落<br />
+唯一的慰藉是云好像很多，<br />
+估计也看不到太阳从天边落下<br />
+知难而退也好</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-04-11</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[14:49:47]<br />
+LA环球<br />
+功夫熊猫剧场非常简易，<br />
+studio tour竟然加了一个旧金山Bart的地震模拟，还有地面破裂，雨水从走道灌进来的环节<br />
+辛普森一家，车竟然是向［上］抬的4d电影。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-04-10</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[21:33:46]<br />
+今天一路沿海开，<br />
+上午一路下雨，到荷兰风格小镇天气倒是变得还不错。<br />
+malibu有一段房子都烧没了<br />
+只剩下地上的石桩子</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-04-09</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[19:33:03]<br />
+今天海边道路，<br />
+很长一段路都有雾<br />
+云海代替了大海，有点遗憾<br />
+开山路倒是开爽了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-04-07</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[16:28:21]<br />
+渡轮看景不错的</p>
+<p>[23:56:47]<br />
+喝喜茶<br />
+到的太晚了说冰快花了<br />
+店员竟然免费重新帮我们做了两杯<br />
+爽的，另两杯刚好给朋友</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-04-03</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[20:11:49]<br />
+极度空虚的一周</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-03-26</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[15:41:49]<br />
+上午在大峡谷国家公园又从好多角度拍了挺多照片，回程甚至看到了elk麋鹿，早春没有角，一开始还怀疑是麋鹿</p>
+<p>[16:26:08]<br />
+这一路看到的风景有点多啊<br />
+告诉路边还有人在骑行<br />
+对向车道摩托车严重事故，后面路堵了2-3mile<br />
+[16:35:06]<br />
+甚至还有红色涂装的直升机在头顶飞过<br />
+不知是不是去救援的</p>
+<p>[21:27:33]<br />
+在球球里看绿野仙踪<br />
+广角拍出来像是正常视角<br />
+视场角度还是非常大的，但还是有死角<br />
+音效是很吊，360°+脚底震动有时都有<br />
+转场粒子效果非常fancy<br />
+结束出来还有小表演</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-03-25</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[14:56:29]<br />
+羚羊谷里面景是好看的<br />
+就是去的团有点多，<br />
+得利用谷内的弯弯绕绕挡住，<br />
+谷内都是非常细的沙尘，养起来刚好在光柱下还是蛮帅的</p>
+<p>[18:54:59]<br />
+到日落的地方有点晚<br />
+还以为最后一班红线已经走了<br />
+遇到一个神仙bus司机，<br />
+直接高速拉到sunset点。<br />
+路上太阳在西边树梢时隐时现，<br />
+照亮了瞭望台但内心十分忐忑，<br />
+爬上小坡左转驶出树林时松了一口气<br />
+太阳已经快贴到地平线了但还没有开始下落<br />
+拍了好多张，专业圆蛋就不见了<br />
+天边余晖，一群老鹰乘风翱翔，诗意爆棚</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-03-24</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[02:36:55]<br />
+120mile奔袭到纪念碑谷<br />
+没想到late checking电话打不通。<br />
+傍边几家motel前台也没有人<br />
+又开了20多mile到峡谷地下的小镇酒店住<br />
+还很逆天的是线上线下的价格能差将近一倍<br />
+线上定了还说要1小时才收到信息，<br />
+纯纯逼我们按线下的价格定。<br />
+我们头铁，硬等了20分钟，<br />
+后来又转身以行动威胁要换一家酒店或者拍夜景去了，前台阿姨才帮我吗办入住</p>
+<p>等待的时候还遇到一对上了年纪的老白情侣<br />
+大爷最后躺在救护车上接受检查<br />
+祝安好<br />
+[13:51:50]<br />
+上午去纪念碑阿甘正传点<br />
+拍照的人好多哦<br />
+[20:12:33]<br />
+下午又在乡间小路上奔袭了100多mile<br />
+到犹他州和亚利桑那州边境的小镇Page住下<br />
+Page中文译名竟然是佩奇。<br />
+由于路太平了试着最快能开到多少，有120mile<br />
+剩余的时间太阳落山前都只在小镇周围转了转<br />
+吃了个德州烤肉，量有点顶</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-03-23</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:31:15]<br />
+为了赶路，23分钟上下Bryce point的180m高度差trial，爬得我心肺爆炸<br />
+石柱一根根立着有一大片，但和云南的石柱不同，冰代替流水成为主要推动力<br />
+[01:37:37]<br />
+下午我开车<br />
+有一段直接在山脊上开，<br />
+为了赶路想在4.30国家公园下班前感到访客中心，开得还贼快，还带切弯的，中途被三辆车堵住了，一次性超过很爽。<br />
+[01:42:15]<br />
+沿途不同类型的沉积岩，堆叠形式还是第一次见。开着我们租来的准新车走moon overlook越野的体验也挺独特的。还能看到一座几十mile长的孤立“城墙”的一部分</p>
+<p>[15:11:03]<br />
+拱门trial<br />
+1.6英里，爬得真是期待拉满，<br />
+先上一个小坡再往山下走一点<br />
+再上一整块的岩石，远远望去像是一群蜿蜒向上的蚂蚁似的。爬上去之后还没转角遇到爱，还要走一段沙土平路<br />
+真沿着凿出来的小路转角遇到时<br />
+是真巨大的拱门，人站在下面非常渺小<br />
+风直接通过拱门挖出一个深坑<br />
+地面还是倾斜的,还开始站在上面还有点心慌慌的</p>
+<p>[20:33:22]<br />
+下午逛Canon land<br />
+流水雕刻出小裂谷的形状</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-03-21</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[02:31:42]<br />
+奇怪的失眠<br />
+明明很累就是睡不着</p>
+<p>[15:08:37]<br />
+水是真的冰冷<br />
+可能还不至于像冬天的水流一样刺骨<br />
+但走久了真木了感觉不到脚掌<br />
+河底泥沙石头混杂，<br />
+最深的地方到大腿根部了，<br />
+没想到泳裤还真能派上用场<br />
+甚至还有人跳进去游泳呢，太猛了<br />
+给一群荷兰老姐拍了个峡谷里的照片<br />
+她们拿杆子架手机夹了老半天没架住<br />
+我就问了一下他们要不要帮忙<br />
+一开始听到她们说santa Monica，还以为是加州人呢</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-03-20</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[10:23:17]<br />
+飞las Vegas<br />
+全世界的老年人都一样啊<br />
+都喜欢玩消消乐</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-03-19</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[20:45:32]<br />
+翻steam游戏库<br />
+翻倒初中玩得最多的游戏今年4月停服了<br />
+记录在案的500多个小时，<br />
+有多少是在老爸那iPhone4s的小屏幕上完成的放学周末，偷偷躲着在小房间里<br />
+指挥着小舰队一遍一遍刷图纸<br />
+所有“努力”现在关服之前都直接送<br />
+然后马上就消失了<br />
+还有点伤感呢</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-03-17</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[18:06:41]<br />
+好热啊，<br />
+为什么3月中就能到30度<br />
+有些离谱</p>
+<p>在超市旁边的洗头店剪了个头发<br />
+老先生很像是课本上走出来的老人<br />
+一身白衣的</p>
+<p>徒手拍死了一只巨大的蚊子类似物<br />
+腿很长但打死没有血<br />
+大抵不是蚊子但不太敢确定</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-03-10</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[16:46]</p>
+<p>今天上午摄影课</p>
+<p>大家把作品摆出来还有起一个标题，互相评价</p>
+<p>每个人看到的视角真的不同</p>
+<p>同一组作品，有人觉得是展现了大学城小镇的宁静</p>
+<p>有人却觉得凸显小镇都是外来人</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-03-08</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[03:20:21]<br />
+sf游行<br />
+也是看到谷爱凌了</p>
+<p>冬转夏令时<br />
+一小时被偷走啦</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-03-07</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:35:43]<br />
+在训练时爆炸的gradient normal能重新收束吗？无限与复杂中蕴藏着“智慧”，每个人的基因，父母教育不同，最终造就了这个千奇百怪的世界。<br />
+但也正是庞大的叙事，统一的民族叙事，宗教信仰让这冲突不断。卢梭-两个人一起就会有利益冲突，小到家庭的小打小闹，大到与国家，国家与人民，你永远无法满足所有人 <br />
+为什么要创造词汇，叙事，1.压缩信息传输量，分布式计算，解码在听者的本地运行 2.或者某种权威<br />
+我时常想让ai做我办不到的事，这个社会是否也在奢求ai解决人类办不到的事呢？在人类语料库训练出来的ai，真的能摆脱我们人类这种思维管是吗</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-03-03</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[23:34]</p>
+<p>昨日看月食，熬到5am，还有九点的早课</p>
+<p>全程对着电脑摸鱼</p>
+<p>对和朋友之间缺少话题感到些许无奈</p>
+<p>做完一起熬夜看月食的时候是这样，今天吃完饭的时候也是</p>
+<p>除了动漫和游戏还能有什么共同语言呢？</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-02-26</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[15:34:26]<br />
+印象里昨天<br />
+梦见了什么神奇的东西<br />
+好像呼风唤雨的？醒来全忘了</p>
+<p>昨天第一次深水区没有空泳道了<br />
+后来来了两个老哥，<br />
+还有商业互吹环节，互相说对面会游</p>
+<p>回来路上有一片花田挺好看的<br />
+纯粹的路边风景</p>
+<p>这样懒散的日子过得还是太惬意了，<br />
+倾斜的阳光照在身前的手机电脑屏幕上<br />
+完全不想思考烦心的事情<br />
+可是下周就要写个像样点的cv文章<br />
+停止思考了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-02-19</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[22:30:25]<br />
+吃完火锅回来路上<br />
+右手边有辆90年代的BMW驶过<br />
+车身矮小，恰好听着one last kiss <br />
+有种穿越的感觉</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-02-16</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[23:39:01]<br />
+过年啦<br />
+去学生会组织的晚会转了一圈，<br />
+扛着镜头拍了点照片<br />
+但最喜欢的一张不是舞台上的人。</p>
+<p>为什么梦都这么恐怖</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-02-12</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[09:11:07]<br />
+昨天室友没给scooter充电<br />
+在门口呆了一会，带着充电器冲出了门</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-02-07</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[[15:04]] </p>
+<p>早上被闹钟叫醒</p>
+<p>纠结了很久要不要去hiking</p>
+<p>结果到了被告知报名的车手8个人有一半没来</p>
+<p>有点糟糕啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-02-03</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[23:48:08]<br />
+今天早上摄影课<br />
+大抵是因为昨天游泳有点游累了吧，<br />
+早上8.15的闹钟闹醒了，结果又晕厥过去了<br />
+晚了15分钟到教室。。</p>
+<p>今天课上全都是在互相评价照片<br />
+作为i人已经脚扣地了<br />
+特别是是谁拍的还得发言<br />
+被迫参与了属于是</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-01-31</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[16:26:21]<br />
+面前过了一辆107节的火车</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-01-30</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[17:44:02]<br />
+下午在校园看到反ice游行了</p>
+<p><img alt="图片4" src="./Pictures/4.jpg" /></p>
+<p>那你和你姐妹还真是近啊<br />
+我好像还真没无话不说的朋友</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-01-25</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:17:32]<br />
+早上看u23,中国队被日本爆杀<br />
+没有奇迹。<br />
+听王哥复盘，了解了一下越位和弧顶的概念</p>
+<p>熬到九点钟，<br />
+百叶窗挡着太阳不严实，很亮<br />
+带着墨镜睡着的</p>
+<p>晚上网飞看Alex徒手攀101大楼<br />
+就是之前徒手无保护爬酋长岩的哥们<br />
+好几个镜头是真有震撼感<br />
+他还是太疯了，现在是真有人像Tom Cruise一样徒手爬楼了，甚至还比Tom更牛，没有保护</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-01-22</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[02:20:22]<br />
+生日啦<br />
+刚好终末地开服<br />
+晚上吃的川菜很爽<br />
+为什么要在晚上和朋友一起喝带咖啡因的饮料<br />
+要睡不着了<br />
+鱼香肉丝分量老大了</p>
+<p><img alt="图片3" src="./Pictures/3.jpg" /></p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-01-16</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[23:58:11]<br />
+今天打羽毛球累爆啦<br />
+烫个热水还挺爽的，<br />
+甚至还在冷水池子里走了一遭<br />
+希望明天不会乳酸堆积导致起不了床</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-01-15</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[22:39:41]<br />
+尝试早睡的一天<br />
+要多深呼吸，多冥想<br />
+可能浆糊一般的脑子能清醒一点</p>
+<p>今天摄影课，光线不错<br />
+蹭模特拍了两张照片<br />
+还抓拍到一位老哥放东西的瞬间<br />
+感觉不错<br />
+回家滤镜一套，感觉不错</p>
+<p><img alt="图片2" src="./Pictures/2.jpg" /></p>
+<p><img alt="图片1" src="./Pictures/1.jpg" /></p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-01-10</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[21:16:34]<br />
+下午打羽毛球<br />
+被打爆了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-01-05</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[13:12:03]<br />
+不情愿的开学。</p>
+<p>去旁听了节哲学课<br />
+几个论题还蛮有意思的<br />
+医生能不能根据失忆病人的医嘱治疗<br />
+person和human的区别，ai能不能不是human但是是person，自然人和法人的区别吧可能<br />
+ai自动驾驶应该是人负责还是代码负责等<br />
+主体很广啊，果然是年轻教授的选题<br />
+讨论深度是另一个问题</p>
+<p>[18:03:26]<br />
+刚好今早看完娱乐春秋。<br />
+姬叉大神的巅峰之作还是好看的。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2026-01-01</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:55:20]<br />
+新年 <br />
+先吃了一家煲仔饭<br />
+被大肠味香到了</p>
+<p>在酒吧点了一杯<br />
+pinkerton波本基酒的调酒<br />
+很柔</p>
+<p>在一个不太常规的地方看的元旦烟花<br />
+在附近山顶看烟花，<br />
+比独立日的烟花小挺多的<br />
+不过在烟花特别大/特别密集的时候还有一群人呼喊一下。蛮有意思的</p>
+<p>回来的时候蹦迪吧里面声音老大的<br />
+难得能在酒吧看到这么多年轻人</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-12-31</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:27:21]<br />
+9点躺床上刷手机<br />
+心里还在想着要不要那个奥利奥吃。<br />
+直接晕倒在床上<br />
+12点骤醒毫无睡意</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-12-28</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:52:38]<br />
+下午5个人卡拉OK唱了4个半小时<br />
+嗓子要冒烟了<br />
+Adele的歌还是太难唱了<br />
+还是周杰伦的歌节奏好找一点<br />
+虽然最高音还是难上去</p>
+<p>竟然有同学会唱京腔<br />
+太牛拉</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-12-27</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:50:23]<br />
+加州是这样的，旁边就是内华达</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-12-26</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[07:46:09]<br />
+沙漠还是太干了<br />
+醒了两次，嘴唇都干裂了要<br />
+6点醒了不太睡的着了，<br />
+看着窗帘缝隙处漏尽的光亮越来越强<br />
+向东，云和薄雾太厚看不到日出，拍不了照了<br />
+却是能在这清晨的清醒（睡太少的头疼还没追上自己）的时候，发散性的胡思乱想一下<br />
+起来还拍了几张飞机降落的照片</p>
+<p>上午户外店<br />
+进门有个弓形的透明鱼缸<br />
+中厅有个五彩斑斓的fairy wheel<br />
+有很多武器弹药，铜壳，甚至还有蛋壳压铸机<br />
+也是有些离谱<br />
+复合弓，匕首，狙击，冰镐，也是什么都有了<br />
+装着狙击镜上手拿一下还蛮好玩的</p>
+<p>拉面店<br />
+辣的miso，<br />
+老板娘真和小红书上说得一样挺好的<br />
+也可能因为等四人桌等了一会，<br />
+送了我们一盘饺子，四瓶赢了，爽<br />
+多给点tips。味增汤味十足</p>
+<p>下午看了个汽车博物馆<br />
+很多老车。<br />
+1914年的电车，光电池就比model t还贵<br />
+ford公司的工人的三个月工资就能买一辆model t。<br />
+雷诺竟然是那个时代美国销量最好的外国车。<br />
+梅奔在那个时代真正领先时代的设计<br />
+鸥翼门和跑车的溜背，现如今看来是绝对引领时代的。</p>
+<p>四辆f1, 11, 17，05, 09<br />
+2辆冠军车。绕着车看前翼，裙板，尾翼加扩散器，前后胎的拉杆推杆，鸭翼<br />
+完全不同却又尽显工程美学<br />
+坐的真的都很低</p>
+<p>回来的路上差点被封住<br />
+山头遇到暴雪有几个瞬间甚至20米外前车的尾灯都要看不见了。索性在赖师傅谨慎小心的驾驶下安全到家了 </p>
+<p>[10:45:10]<br />
+到家了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-12-25</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[22:51:40]<br />
+今天纯在酒店晃着了<br />
+早餐scrambled egg加上薅来的prime ribe<br />
+晚上的牡蛎配辣根辣到表情狰狞无法呼吸啊<br />
+渔人的套餐（fisherman's combo）回味起了波士顿的味道</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-12-24</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[05:09:41]<br />
+熬夜看小说的一天<br />
+[13:18:49]<br />
+下午路上下大雪，没有封路，但是只能慢慢开<br />
+开到接近山顶的地方前队车直接不动了<br />
+实在憋不住，踏雪去山上的小屋解手<br />
+最深的地方都有半膝盖深了<br />
+快步踏雪，看一寸一寸雪随着脚步踩进去<br />
+甚至还有声响，很有感觉<br />
+[18:12:54]<br />
+晚饭在一个火车主体的bbq餐厅吃，<br />
+量很足啊<br />
+[20:13:21]<br />
+🎳开始还蛮有意思的，打到后面手疼啊</p>
+<p>[20:25:03]<br />
+圣诞快乐</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-12-19</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[02:49:48]<br />
+突发奇想又看了一遍盗梦空间<br />
+再次痴迷于剧情之紧凑，完全不知过去了2个半小时</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-12-17</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[06:32:56]<br />
+朋友7点的飞机,5点半出发，昨晚直接聊到3点<br />
+有驾照了送他过去，怒省40刀<br />
+就是回来的路上错过了两个匝道口绕了点路</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-12-16</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[22:45:27]<br />
+考过啦<br />
+两次左转头没过肩看，一次跟车这一次靠边的指示灯。最搞的是快结束的时候，左转考官让我直接进右道，然后我嘴欠顶了他一句，这不是against the rules，然后他火药桶爆了。什么当了22年教官，谁懂，开头说过他不会trick我，这是对他的insult。我当时直接心凉了，乖宝宝，sorry，I understand笑声讲着。索性结果是好的。<br />
+考试车还出了岔子，租的车没加我名字没法考。<br />
+20分钟江湖救急，竟然托住在woodland的phd兄弟的福即使考上了试，我甚至没摸过那辆</p>
+<p>晚上吃和牛自助，4个人算了3个人的钱，赚到</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-12-13</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[08:48:47]<br />
+做梦，能将自己穿机甲战斗<br />
+但是座位很紧，牙齿抵着发疼<br />
+梦醒真有感觉<br />
+[23:13:15]<br />
+太可恶了，有雾，<br />
+不然就能拍到双子座流星雨了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-12-10</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[23:59:11]<br />
+有同学要回国回家了<br />
+冲动消费买了三根雪茄让他拿回国寄给老爸当生日礼物。还第一次在他微醉的情况下剪头发，他剪的还挺好</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-12-08</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:18:29]<br />
+Yosemite第二天<br />
+5am看了场f1,除了开局诺里斯被pia超了没有别的意外。</p>
+<p>中午在The Ahwahnee的大堂吃自助，<br />
+三片牛排吃到撑了，<br />
+礼堂亭高很高，<br />
+听说乔布斯的婚礼就是在这个大堂办的。</p>
+<p>下月去酋长岩攀岩路线起点朝拜<br />
+从碎石布满的林间小路往上走<br />
+爬得气喘吁吁的，抬头看<br />
+比看摩天大楼还夸张，<br />
+毕竟这个世界上也就只有迪拜塔比这落差高了<br />
+再次对山上的三队人与徒手攀岩的<br />
+Alex Honnold报以崇高的敬意</p>
+<p>[17:24:56]<br />
+好悲伤啊<br />
+考驾照路考，过路口右转<br />
+说我在居民区，自行车道没有看盲区<br />
+tmd的还得看后窗盲区。<br />
+关键是这自行车道还不明显，转到右侧自行车道右转反而不用看盲区了。我是真的。无语。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-12-06</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[22:31:41]<br />
+Yosemite第一天<br />
+进山的时候蜿蜒曲折的小路布满了迷雾<br />
+上山的道路上也是如此，直到快到山顶时才雨过天晴</p>
+<p>Yosemite Fall冬天水汽不大，没有彩虹。<br />
+飞流直下三千尺的原型找到了750m 散开的还是很壮观<br />
+甚至沿着溪边岩石往前走了一段<br />
+我们傍晚时分去的，出小路的时候天已经很黑了<br />
+相机搁在地上拍了几张长曝光，感觉还不错。<br />
+此处应有图。</p>
+<p>笔直的酋长岩，难以想象徒手攀岩心中的压力有多大<br />
+夜晚时分逛景点还能看到在岩壁上搭床休息的灯光，<br />
+犹如寥寥灯火象征的希望</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-12-05</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:50:26]<br />
+晚上去完Costco，<br />
+发现有一瓶牛奶快过期了，<br />
+直接GPT问什么食物消耗的牛奶多<br />
+12点米布丁开始熬起来</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-12-03</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[18:55:07]<br />
+下午考试，260随机信号<br />
+和作业不太一样啊<br />
+有点小崩。有同学用GPT出题竟然出到了类似的题目。有点难崩，考前咋没想到呢。</p>
+<p>[23:16:11]<br />
+刚看完疯狂动物城2<br />
+不知道是不是错觉，角色感觉做得更精细了<br />
+场景做得真好，很喜欢木屋朱迪警官站在桌子上和胡迪克对话的场景<br />
+还有几个大场景，背景光照的人物发光啊<br />
+剧情比较一般<br />
+情侣很多，遇到很多梗都有人笑，结束竟然还有人👏，风味感拉满。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-11-29</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:30:48]<br />
+室友5.30am早期去抢黑五的货<br />
+没起来，在家里宅了一天</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-11-26</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[11:15:31]<br />
+昨天梦到机器人根据所有电子的记录<br />
+学习一个人的种种一身<br />
+然后穿上相似的皮囊取代之<br />
+最后变成在几个人之间选择的大逃杀<br />
+有些恐怖</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-11-25</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[18:19:44]<br />
+转眼就要下个学期<br />
+学期结束了啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-11-22</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:05:49]<br />
+泡会温泉，跳进冷水里，再泡还挺爽的<br />
+一边和lai聊他的困惑一边这么循环了2-3次</p>
+<p>[02:49:31]<br />
+终于考过permit了，<br />
+去年网考没过就拖了很久，<br />
+考前突击一天还是有些用的。</p>
+<p>在等考试的时候，<br />
+就看到窗外阳光下照的有一位女生走过来<br />
+有点恨自己手上相机能拍下那个瞬间啊。<br />
+有点心动。</p>
+<p>考完考试，<br />
+发现她一个人坐在一排椅子中间<br />
+犹豫了一会我在右边坐下，<br />
+然后又犹豫了一会开口问了一句她知不知道考完笔试要去那个窗口还是等叫号。刚好dmv的读卡系统竟然坏了，提了一嘴。她竟然刚去去隔壁的711换了点现金<br />
+有搭没搭的聊了几句。她是来换纽约州考的驾照的，实际上一年前就来到davis了，但驾照今年才过期所以才来换。法学生。<br />
+（应该借机看看纽约州驾照的）<br />
+整个人处于紧张的状态<br />
+好多话没有说出来，<br />
+可能是被食指上的戒指吓到了，<br />
+也可能是怕说多了说错话。<br />
+我甚至没有问她说不说Mandarin 普通话<br />
+加上她看起来等得很急的样子，<br />
+总是盯着报号屏幕看，我也就拿出耳机开始看视频。她先起身去前台了，估计是问咋还没排到吧，没有坐回来。<br />
+等我视频看完，我也一问一拿permit，对着拿着电脑敲作业的她说了一声good luck，就这么结束了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-11-20</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:20:43]<br />
+刚泡热水，跳进冰冷的泳池，再冲进热水池里<br />
+双脚酥麻。感觉已经够极限了，<br />
+一打开b站，首页就是一老哥无氧气瓶珠峰化学下山，我是真的。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-11-19</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[03:05:03]<br />
+为什有有着相似经历，条件，选择，结果的个体就不能是另一个我呢。外界定义的我不如内心的自我所定义的我</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-11-17</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[03:16:22]<br />
+崩铁的故事很绚烂美丽<br />
+不同视角下的轮回守护<br />
+场景的宏大绚烂，<br />
+半年没玩回来两天推完还是挺爽的<br />
+我是没觉得这剧情很拖沓或者套崩3的壳</p>
+<p>打战地的时候听老蒋回答30个问题的充电视频<br />
+最后一个问题还蛮有意思的<br />
+为什么玩梗成了一种必须，有的聚会场合<br />
+“不是哥们，兄弟”之类的filler词汇占据了所有交流的一半空间</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-11-16</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[04:31:37]<br />
+这两天不知为何到4.5点都不困<br />
+不行，坏习惯得改。</p>
+<p>被影视飓风相亲角被冲的舆论震惊<br />
+很赞同老蒋的分析<br />
+相较于前互联网时代或者互联网早期<br />
+一个普通人被认真倾听的概率反而变低了<br />
+陌生人的观点代替了熟人之间的讨论<br />
+而自己发在评论区的评论大多都石沉大海。<br />
+而人们对大ip的要求，也从不能说错大事到不能说错小事，再到不说符合大众情绪导向的事就会被冲。甚至进化到现在户子代表的要讲看起来观点鲜明情绪价值拉满但实际啥也没说的结构。当真诚的讨论形成不了正循环，论事不叠甲就得被冲甚至叠甲也无济于事的时候，这已经烂完了。黑红也是红，广告流量是不会计较视频内容的对错的。<br />
+第一次给up充电，给积极正循环添一份力吧</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-11-10</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[02:34:22]<br />
+今天的遇到了点神奇的事情啊<br />
+连续看两株大红衫，重游故地，没了之前的积雪<br />
+还在山上看了个通红的日落</p>
+<p>也许是车重下山太急了<br />
+变速箱和刹车都有点过热，<br />
+水浇到刹车盘上刺刺响，<br />
+在路边散热路过的美国老哥都开过了，<br />
+还掉头来问问有没有需要帮忙的<br />
+感动</p>
+<p>索性民宿也不远了，一开始还没找到<br />
+还是靠WiFi强度的大小找到的</p>
+<p>[20:18:32]<br />
+大晚上泡野温泉<br />
+除了坑坑洼洼的道路和10分钟的步行道都很完美。雨雾缭绕的，头顶就是星河。可惜了，拍不出云雾和星河在一起的样子。<br />
+躺在流水里，起身一丝丝的硫磺味，真的是别样的体验哦</p>
+<p>[20:37:18]<br />
+hello啊，我不玩王者没有危险</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-11-08</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[16:52:06]<br />
+傍晚日照金山，<br />
+车行在带着轻微松香味的林间小路<br />
+路中刷了小熊熊，看到我们车就<br />
+来回路上还闪过两只小鹿，但是没拍到<br />
+山中岩石的层层叠叠也挺有意境的</p>
+<p>晚饭在一家山间的兄妹点吃的<br />
+只有两个人，上菜比较慢，但是布置的很温馨<br />
+还有一个染着真火的壁炉</p>
+<p>airbnb <br />
+门口打开两扇栅栏门进入很有仪式感<br />
+后院的秋千又能看星星又能看城市的灯光</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-11-04</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:38:42]<br />
+德扑<br />
+惩罚是输完借钱就得来一轮真心话大冒险<br />
+惊险逃脱，被葫芦吃了<br />
+第二轮忙注21直接压了拼了一个葫芦回来</p>
+<p>文字还是有点难还原现场的氛围啊，视频也还原不了所有，苹果的空间视频可能也难吧。<br />
+能够概述一件事，说出一点面对面难以起口的话题，却很难是全部的景象。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-10-31</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[15:04:08]<br />
+好久没写日记里li，<br />
+不知道写点什么<br />
+找工作投简历搞得有点惆怅<br />
+[22:51:54]<br />
+万圣节晚上玩狼人杀<br />
+还是不喜欢猜来猜去啊<br />
+好累啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-10-24</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[02:41:28]<br />
+2.40分的车上，坐满了因为各种原因背影佝偻的人</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-10-23</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[21:36:39]<br />
+六点进的SF MOMA，8点出来的<br />
+没有油画的具象感，倒是有种奔放的自由</p>
+<p>[21:41:59]<br />
+Kona酒吧<br />
+有个白人老哥不知道是喝多了还是怎么的<br />
+和酒吧的老姐和我们聊奇怪的话题，一直在问她的身高<br />
+旁敲侧击的说一些歧视gay的的话。<br />
+旁边的一队老姐很硬气啊，被骚扰了直接抱着开💋。我们没办法这么干啊，一开始还不知道他啥意图，有的没的搭几句。酒保阿姨来解围，他直接说you people are living a too happy lives. 火气上来了，但是很克制的压住了。Politely ask him to leave。<br />
+真的林子大了什么鸟都有。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-10-22</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[14:43:10]<br />
+战地六还是好玩啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-10-17</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[20:51:27]<br />
+看个演唱会，竟然还要听1h暖场<br />
+可恶<br />
+[23:06:32]<br />
+真听爽了，声量大到可乐杯都在共振<br />
+嗨到不管怎么喉都听不到自己的声音<br />
+刚好在Maroon 5在唱memory的之前拍到杨振宁教授过世的消息。现代性，信息总是碎片化的到达大脑，情绪也随之波浪起伏，总是让人不知所措。<br />
+为什么会想到文明6的摇滚乐队。像是文化胜利，一切结束前的狂欢。</p>
+<p>有种戒断的感觉</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-10-16</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[20:51:27]</p>
+<p>看个演唱会，竟然还要听1h暖场</p>
+<p>可恶</p>
+<p>[23:06:32]</p>
+<p>真听爽了，声量大到可乐杯都在共振</p>
+<p>嗨到不管怎么喉都听不到自己的声音</p>
+<p>刚好在Maroon 5在唱memory的之前拍到杨振宁教授过世的消息。现代性，信息总是碎片化的到达大脑，情绪也随之波浪起伏，总是让人不知所措。</p>
+<p>为什么会想到文明6的摇滚乐队。像是文化胜利，一切结束前的狂欢。</p>
+<p>有种戒断的感觉</p>
+<p>[14:20]</p>
+<p>上学</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-10-13</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[02:15:42]<br />
+地铁站探出头<br />
+面前的是古老的罗马式建筑<br />
+右转是彩车游行，有点独特</p>
+<p>MOMA，<br />
+很多人，然人最多的还是五楼的古典区<br />
+梵高的星空前面挤满了人<br />
+大多数都是挤到前面匆匆掏出手机匆匆拍两张就走了。但我观察到有一个头发花白的老爷爷，只在用眼睛观察着。<br />
+耳边能听到世界各地的语言，大概有德，西，法，日？不太确定，确是世界熔炉啊</p>
+<p>一起感叹工作就是无聊啊<br />
+但似乎这次见到的几个朋友都有一段非常拼的经历，有种一个目标若没达成，就要万劫不复的感觉。</p>
+<p>晚上吃了家川菜，川山甲<br />
+很正宗的辣，<br />
+好久没有吃到一半为一杯冰水而喝彩了。</p>
+<p>[02:28:09]<br />
+2.30听到楼底下传来一声清晰的我艹<br />
+有点出戏啊</p>
+<p>[11:16:05]<br />
+拿上行李，<br />
+再看一眼布鲁克林大桥再出发。<br />
+uber貌似只会说西语和只言片语的英文<br />
+人倒是蛮好的，我还尝试问了一下他lag安检要多久，他在尽力回答我，虽然没怎么听懂（😭</p>
+<p>[19:12:58]<br />
+亚特兰大这机场的国内布局还蛮有意思的<br />
+A,B,C,D,E竖向陈列着一字排开<br />
+行人通道全在地下</p>
+<p>[19:15:25]<br />
+留学生群体是比较杂啊<br />
+会遇到各种奇奇怪怪的人啊。工科倒是宅男偏多，怕是不会对外形做太多大刀阔斧的改变<br />
+被提醒了，第一次用全文搜索<br />
+原来我写过这么多次大盘鸡吗</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-10-11</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:55:00]<br />
+大都会，<br />
+梵高画像前，<br />
+我们两正在拍照呢，<br />
+有个一头白发的老爷爷走上前<br />
+Did you guys know van gogh doesn't look like this。 他的鼻子不像自画像上的鹰钩鼻而是塌鼻子，美化了自己。可能人总是希望看到自己内心期望的样子吧。</p>
+<p>这个年代还是有人会在博物馆坐着的画前临摹<br />
+佩服</p>
+<p>[22:59:50]<br />
+nycc漫展，<br />
+等同学+摸了会鱼下午2点才到<br />
+地铁站刚出来就有人卖票。</p>
+<p>在一楼商品区看了很久<br />
+展厅的大幅画还是挺精美的<br />
+有一座不知是否是等比例大小的战锤40k星际战士雕像。<br />
+其余大部分时间都泡在漫威的panel里，<br />
+漫画似乎比电影更有诚意啊。<br />
+结束还送了本小书，也算没白来</p>
+<p>快离开的时候路过cos区<br />
+有很多cos的小姐姐啊<br />
+在老师灯阵的间隙，美美抓拍几张</p>
+<p>不想现实问题的放松时间是真美好</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-10-10</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:30:02]<br />
+group 8登机<br />
+结果group7之后去了趟厕所开小差<br />
+错过了group 8登机的消息<br />
+变成最后一个了，差点没上飞机啊</p>
+<p>[01:31:57]<br />
+打飞机的免费wifi还是有用的啊<br />
+想尝试睡觉结果没睡着<br />
+坐最后一排，厕所的光<br />
+[01:35:31]<br />
+时不时照我一下<br />
+算了，反正还有两小时就到了<br />
+直接网上冲浪li<br />
+[06:35:27]<br />
+瞬间+3小时<br />
+空中视角看朝阳下的曼哈顿群<br />
+有种超现实主义赛博朋克的感觉<br />
+虽没有2077里那么张牙舞爪的广告牌</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-10-09</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[16:39:03]<br />
+也算是坐过embraer了<br />
+175，总共只有20排位置，2+2布局 <br />
+那也就80个人。</p>
+<p>旁边的印度老哥<br />
+刚结束了和家人为期一周的团聚<br />
+全家所有人年假请一周回家<br />
+年中聚，还挺温暖的</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-10-05</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[23:31:47]<br />
+今天打akm还是蛮爽的<br />
+7.62的后坐力没有想象中大啊<br />
+拉栓很顺，kata一声，<br />
+子弹上膛抛壳口开个小口<br />
+机瞄25ft就有点难打了，20还是能做到枪枪上靶的</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-10-02</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[23:39:05]<br />
+16度气温的室外泳池<br />
+下水得靠一次性的冲劲啊，差点就下不去了。<br />
+两步走，上身冲进水里的时候还是冷hou<br />
+貌似游的速度都快了一些</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-10-01</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[10:25:40]<br />
+为啥做梦会变成初中数学老师<br />
+带一年级的同学<br />
+还整天考试，楼板直接塌了，转移之后还有难官调皮捣蛋的男生啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-09-30</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[22:20]</p>
+<p>今天回家的时候骑scooter，</p>
+<p>注意力全没放在躲避前方的人身上</p>
+<p>过转盘的时候内线躲避不及闯到前面的老哥了</p>
+<p>连说sorry</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-09-27</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[12:14:04]<br />
+最近终于安定下来了<br />
+最近做梦都是和兄弟们生活场景的plus版本<br />
+增添了各种奇事。<br />
+找教授和工作的事情还没怎么推进，<br />
+主动和人聊最累了,😭<br />
+昨天小区小小的18m泳池来回游了12趟<br />
+也许是睡到中午的原因之一。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-09-23</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:18:13]<br />
+水到两点起<br />
+时差还没完全倒过来啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-09-20</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[07:45:44]<br />
+昨天去了开业两三年我还没去过的博物馆<br />
+德寿宫，里面墙上吊着满江红，些许回忆涌上心头。号称米其林餐厅的煎饺铺子味道不错<br />
+下午就要坐飞机走了，行李还没收拾完<br />
+很多东西拿出来了没装箱子<br />
+[19:14:51]<br />
+感觉要赶不下一班飞机了。<br />
+[20:29:55]<br />
+还好下一班航班也晚点了，不然可能真赶不上了。转机的时候还有一个工作人员领着我们这班的三个人过安检和找登机口，体验了一把VIP的体验啊。<br />
+其中一个老哥还是被川普h1b入境公司要交10w的召集令给招回去的。<br />
+好，海关入关前又遇到两位，分别北京香港的机场还没出就赶回来，两三天都在飞机上了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-09-18</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:27:50]<br />
+今天去面交nas机器<br />
+碰到的运维老哥，果然只有运维老哥会玩这种吗。<br />
+有的时候值班要睡机房，有毒气体泄漏还只有1分钟撤离时间，虽然隔离但还是危险啊，大家都不容易。<br />
+﻿他甚至记得绿盘，蓝盘，紫盘的区别。<br />
+﻿nas群还有玩家自组ai服务器，一个月电费几千</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-09-16</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[11:23:27]<br />
+昨晚打羽毛球，<br />
+比较气闷，让我体会到了什么叫汗如雨下<br />
+晚上会家有点没忍住喝了一罐台湾果脾<br />
+结果晚上2点才睡着，<br />
+早上七点又被电梯施工吵醒了<br />
+我真的是</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-09-14</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:43:28]<br />
+去寺庙<br />
+听说十几年前我还是小学的时候去过<br />
+老爸开上山头，只有几座破烂的残骸</p>
+<p>今天都轮到我开了去了<br />
+木质的佛像修得崭新，<br />
+是不是飘来一两朵乌云<br />
+吃了碗素面的功夫外面就下起了瓢泼大雨<br />
+电闪雷鸣的，山完全变了模样</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-09-09</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[23:48:23]<br />
+前天晚餐上刚聊到国外薯片贵<br />
+零食区就刷新了薯片，这就是母爱吗</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-09-08</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[02:01:18]<br />
+非常充实的一天啊，<br />
+去了上次南京没去成的中山陵，<br />
+明孝陵和玄武湖故地重游，非常美丽</p>
+<p>吃的也没落下，<br />
+酒酿圆子，蟹黄汤包，南京大排档</p>
+<p>晚上月食，<br />
+先去来福士高层酒吧喝了一小杯<br />
+然后江边蹲着拍月食<br />
+看着它从缺角变小变红<br />
+还有旁边潮水的偷袭</p>
+<p>听到声音先是感到震惊<br />
+买水的我往回看一群人在往堤边上跑<br />
+反应过来的时候最大的浪已经过去了<br />
+拍了一个从左江边望向血月的镜头，<br />
+可惜手机拍不到月亮。</p>
+<p>发了篇xhs同步一下<br />
+昨玩在钱塘江边蹲月食，没想到刚好遇上晚潮。不知有没有人拍到潮水,城市阳台和红月同框的场景。两场关于月的表演同时上演，有些小小的幸运。也许是这潮水声不经意间松动了人与人之间高高得堤坝，也有烟酒的助力，隔壁有两三群人聚在了一起。完全处在不同人生阶段的陌生人，因为同一件事聚在一起，拉着家常。那一刻只剩了人与人之间最纯粹的连接，没有目的，没有社交媒体，美好。（虽说家常也脱离不了金钱和身份的讨论）<br />
+那一堆人，内蒙来玩的大哥大姐，还有工作的青梅竹马，光着胳膊聊<br />
+（脚架有点晃，不太稳，参数也是估摸着调的，亮度不是太统一，凑合吧）</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-09-07</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:24:16]<br />
+去工作的朋友家做客<br />
+震惊于他家里竟然没有WiFi<br />
+反正到家马上就睡觉了，流量就够了。<br />
+我。。</p>
+<p>小区真有人在中元节小区边烧纸钱诶</p>
+<p>在路边的桂花糕小店等<br />
+听两个旗袍小姐姐和大伯聊天<br />
+聊嗨了大伯还送了一份，真好</p>
+<p>中元节<br />
+秦淮中医院门口<br />
+跟着导航走似乎要撞上墙了，<br />
+定睛一看才知黑暗处有一扇小门<br />
+幽暗的小白花巷向前延伸<br />
+不可谓不诡异啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-09-03</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[15:40:18]<br />
+得再调点照片，改改摄影网站</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-09-01</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[23:49:21]<br />
+11点竟然还有奶茶店开着<br />
+开心</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-08-30</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:26:24]<br />
+今天在绿茶的外婆家尝了尝西湖醋鱼<br />
+貌似改良过了，不是那么腥，糖醋味也很足啊<br />
+随没有河鱼那么鲜但也没有那么糟糕吧</p>
+<p>下午补牙，<br />
+镜子一照大半颗牙都没了，<br />
+祝世上没有人需要补牙，虽然这不太可能</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-08-28</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:12:17]<br />
+如果有一档节目<br />
+是记录风间琉璃一般的男子<br />
+在世间美景的环绕下问出苏格拉底式的哲学问题会不会很美。可惜花有重开日，人无再少年。旅途一旦出发，就无法回到原点了</p>
+<p>属于是翻恋宗翻上头了。</p>
+<p>以色列IDF真的是瞄着记者开火，畜生啊</p>
+<p>[20:59:01]<br />
+去了趟医院，墙上竟然挂着一排印象派的画<br />
+有点抽象，但竟然觉得不太突兀</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-08-25</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[08:30:13]<br />
+昨天和司机老哥聊天<br />
+获得了点新情报。网约车也算营运车辆<br />
+不用管单双号，车费27块钱司机能拿25（开卡）,没开卡23-24。一张卡每天79块钱，而且每天不开也要扣钱。基本上每天要开到300km以上才能把卡钱赚回来。真的是和二游月卡一样，强制每天劳动<br />
+不过总体抽成还是要比国外uber好多了</p>
+<p>见了见本科同学<br />
+xie某更加发福了，怕是单位吃的过好<br />
+都在说下班之后没有事情做</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-08-22</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[03:11:38]<br />
+倒时差，7.30就睡着了，直接看到凌晨三点的夜晚</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-08-21</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[07:38:15]<br />
+香港的天空之桥，往下望全都是国泰的飞机<br />
+321neo竟然还有机上娱乐小屏幕<br />
+[12:16:18]<br />
+还是选择坐地铁回家<br />
+路上听到了亲切但是我并不会说的方言<br />
+刚出地下窗外就是高楼与铁路并行，感慨<br />
+和老美老妈在地铁站见了面，第一次在地铁站相见。列车缓慢驶入，老妈似乎是在车窗中已经确认到了我的身影，转身后退面朝椅子，似乎是在躲闪自己的情绪。我们家真的是传统的，含蓄不外现的一家子。<br />
+但看到厨房里老妈还是操着没了刀尖的陶瓷刀，冰箱贴的塑料壳都没有摘掉，还是感慨万千，有点想哭，有点想抱抱她们，但似乎我们家族的基因里就没有抱抱这个选项。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-08-20</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>没想到这是一班真正的红眼班机。<br />
+凌晨出发，一路逃离太阳的轨迹<br />
+换个角度，是努力后却没有追上太阳。</p>
+<p>坐位没做满，两个人中间的空位能塞很多东西<br />
+甚至还能侧过来躺会，前座的老哥甚至把三个座位合成一张床躺着了。</p>
+<p>三万八千英尺，看到了天边的一线蓝光<br />
+一降高度调高就看不到了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-08-18</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>看牙前一晚</h1>
+<p>[22:27]</p>
+<p>不出意外的话今天应当是住在这个公寓的最后一晚了</p>
+<p>靠在灶台边发了会呆，为什么人总是容易对离别产生别样的情愫</p>
+<p>只是在感慨过去，吊念那消失的时光和那时光承载着的无穷可能性吗？</p>
+<p>还是对过去的日常中蕴藏秩序的破裂而惋惜呢。</p>
+<p>总之，不能再撸室友的大黑猫和大灰猫了，可惜。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-08-15</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[14:56:55]<br />
+坐着倒着的座椅，像火车<br />
+看着窗外的旷野，情绪莫名的涌向心头，有点想哭。昨天坐缆车 白发的讲解员有哥们介绍一个叫old man的景点，说白了就是一块漂浮在湖中的大木头。为什么在湖里漂着的木头和河里漂着的木头就会有这么大的差距呢。</p>
+<p>[15:09:17]<br />
+为啥要照着xhs教的写lei<br />
+想到啥写啥就完事了，<br />
+破碎和不完整都是人生百态</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-08-14</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[17:20:07]<br />
+今天早上还是到的晚了一点，first come first serve的房车位只剩下没水没电的地方了。<br />
+排队的时候听la orange county上来的两队人聊天，聊资产税，聊住大house的人大多数都是住祖屋，后代只用付property tax就好了。 说现在如果要买房代价难以估量。非常认同，差点想附和了，但这就打碎我I人的特性了</p>
+<p>[18:17:31]<br />
+山上拍湖，湖蛮蓝蛮壮观的。<br />
+他们公司所有的观光车都是底特律，弗吉尼亚开过来的缆车。沿着高速开了7天才开到park里。<br />
+两边都是陡峭的峡壁，没想到小trolly的导游竟然说就在一个月前有个老哥越过了护栏掉到了湖底下，摔断了双腿但命大竟然没晕过去，在湖底呆了1天被救上来了。<br />
+火山颜色湖，7700年前喷发，1千多年湖就形成了。当时还有三个部落看到了。<br />
+一路甚至还能看到远处的mount Shasta。</p>
+<p>爬上山，快要到终点的时候因为走走停停有点走不动了。下山的一位老奶奶冒了一句almost，有点感动到</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-08-13</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:08:47]<br />
+第一次睡房车里，驾驶室顶上，<br />
+没有护栏，希望不会掉下去<br />
+[16:13:25]<br />
+蛮享受一个人在林间的小路上行走的。脚底传来沙沙的声响，时不时林中树叶震颤发声。甚至有一片树叶飘落，凌冽却不刺痛，犹如剑光擦身而过。本以为此时脑袋一定会充满了灵感和主义点子，没想到其实此刻脑袋是空空的，完全沉浸在走路和听风声上，没有什么别的想法<br />
+[22:58:42]<br />
+停靠房车时要连污水管，这次管口塞得特别紧，我在旁边找了两个树枝，一夹杠杆一拉一转圈就拧开了，小学知识的应用哦<br />
+﻿从小卖部出来后全程无网，用deepseek r1查英仙座的英文名，本地离线模型有本地离线的好处哦。<br />
+还没到九点半大家都熄灯想睡觉了，看来没网对现代青年真的是致命打击，作息都变得，正常了<br />
+﻿22：10：44秒，扛着三脚架走出车门向前方走出的树定空洞看去，隐约看到三团带着火的流行向树梢落下，还没来得及架好相机确认一下就不见了。要是有网，我现在肯定就不再写笔记而是疯狂刷新看有没有别人能看到了。两种体验吧。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-08-10</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[02:19:46]<br />
+先放点今天的碎片吧<br />
+I always feels like something is lurking<br />
+under the shadow. It's not deep state<br />
+or any other hottest topic of todays<br />
+world, it's something bigger.<br />
+为什么有理想的人做选择就这么纠结<br />
+呢。可能这事本身和理想也无关<br />
+23岁半的大脑和18岁对比来说，内容没<br />
+有那么容易留下来了，遗忘成为一种常<br />
+态。<br />
+有时认为作为观察者see everything就<br />
+够了，有时却又想去影响一些事<br />
+[19:56:37]<br />
+下午先是烧腊，<br />
+今天KTV唱爽了，好久没有自己听着伴奏唱下来的感觉了。<br />
+[01:14:46]<br />
+回到家甚至在车内聊了老久。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-08-07</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[03:44:52]<br />
+列车竟然是双层的，一开始都以为上错了<br />
+6点下班时间是特快列车，<br />
+前几站不停回到家就飞快<br />
+晚餐经典大盘鸡和可乐鸡<br />
+玩桌游权力的游戏玩到晚上1点<br />
+我疑似有点菜了，最有一把关键局光想着北方的老哥会不会来打我了，没想到被rui哥偷鸡li<br />
+和yl聊相机聊到2点<br />
+连相处都是ddl模式啊，只有最后一天最起劲<br />
+[22:24:28]<br />
+到丹佛了，<br />
+逛市区，有一个比较神奇的景象，<br />
+里机场近的远郊房子都很新，甚至有很多都在新建，市中心附近的火车站却有很多破败的景象。火车站书店很有氛围，竟然后很多思考资本主义的书，有一本看起来卖出了许多，careless people，貌似还刷到过<br />
+果然坐下来，手里有饮品的时候能敞开心扉想得多一些。白月光的杀伤力，内心的屏障阻隔了本应该顺理成章的事情，人除了生存是不是要对自己的工作总要有点追求。<br />
+在丹佛第一家拿到酒精销售口令，1893开张的狩猎主题餐厅吃饭。服务员口音很粗，就很Midwest。鹿肉，鹌鹑肉，开胃菜甚至是水牛的蛋蛋。炸得初入口非常像鸡肉，焦脆入里。鹌鹑肉很嫩。餐厅里不仅天花板挂满了鹿头，水牛头，还有各家餐馆猎人的照片，甚至还有罗斯福总统的肖像。<br />
+为什么喝完酒后头疼的笔力和没喝酒时熬夜写的笔力能差这么多呢。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-08-06</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[03:31:41]<br />
+朋友房东开的奶茶店味道是真的不错<br />
+芝加哥大学真的是古老的教学楼，藤蔓爬满<br />
+钟楼改的教师很有感觉。<br />
+快12点了还能街边点一杯奶油冰淇淋加满的食物。有点好奇他们的目标客户生活习惯是怎么样的。<br />
+[12:17:02]<br />
+一个人坐上2年前刚到时去城里的火车<br />
+乡下人又进村啦。这次车厢前头坐着几位讲着中文的大妈大叔们<br />
+刚出Hegewisch，街角随意的停着一辆m60<br />
+您家门口的军事博物馆<br />
+[18:47:10]<br />
+modern art是一点都看不懂，还是印象派的画作比较舒服。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-08-04</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:13:18]<br />
+第一次玩剧本杀<br />
+线上app语音对话形式，有点get不到点</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-08-02</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[04:07:49]<br />
+朋友带着猫猫去宠物医院，<br />
+打疫苗加植入生物芯片。<br />
+约莫太疼了还没能恢复，<br />
+它到家以后饭也不吃，耷拉个尾巴，坐在猫砂棚里，给我那个朋友心疼的哦，那担心劲和我妈照顾我生病的妹妹di时候没啥两样</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-07-30</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[07:10:43]<br />
+中转航班，在佛州落地看个日出又出发了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-07-29</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[03:05:20]晚上洗澡的时候，<br />
+小猫伸了只爪子进来，<br />
+我喝得有点小多轻轻踩了两脚<br />
+她收回去又伸了进来<br />
+还蛮好玩的</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-07-26</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[04:54:01]<br />
+室友的猫猫好折腾<br />
+5点了在房间里闹腾</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-07-24</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[03:48:27]<br />
+最近玩文明6真的有点疯狂<br />
+12点起床，吃个饭打到了凌晨三点<br />
+果然还是要用官方挂汉谟拉比打才爽<br />
+尤里卡一触发科技就开，后期领先神一个时代<br />
+最后五只四星末日机甲冲5家首都<br />
+霜</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-07-19</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:14:10]<br />
+太久没运动了啊，<br />
+也可能因为上午只吃了一个牛角包的原因<br />
+一打羽毛球直接被拉爆li，当然菜才是原罪<br />
+回到家里右手有点抽筋，<br />
+食指压着抬不起来的效果具好笑，<br />
+握着鼠标按不下去也抬不起来，滚动鼠标<br />
+果然失去了才知道拥有的珍贵</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-07-12</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:13:45]<br />
+经典看到印度空难的初步报告分析视频<br />
+非常心痛，大概率是其中一个飞行员在刚抬轮把两个引擎的供油开关给切了，没有时间重启就直接像石头一样倒下来了，为什么自杀的时候要带着这么多无辜的人一起呢。要是能避免多好。<br />
+再就是究竟是驾驶员优先还是电脑控制优先的亘古不变的话题。看了这么多空中豪杰，两种优先级的管理方式似乎都有它的弊端，都有出错的可能。737max mcas 交给了电脑，飞行员没法改出；允许飞行员在推力设定在take off 的时候自行切断供油开关，酿成了印度787的惨剧。要是不允许飞行员切断，推力卡在了full 又没法降落怎么办。</p>
+<p>[01:32:05]<br />
+川普说竞选上总统，就要公布爱破斯坦名单的<br />
+现在又说啥事没有，政治<br />
+在一个讲trump和美联储主席的对话中听到，政治就是take credit for the good and shift blame to someone the bad.点到点子上了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-07-05</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:56:19]<br />
+湾区看了一场烟花<br />
+刚到bart站就有莫名的巨响，有点吓人<br />
+有点不道德的站在了花坛里，但是花坛的菜都黄了，也就不讲究了吧。<br />
+我们选了在停车楼楼顶看，视野还不错<br />
+抗了一路的脚架最后还是派上了一些用场，那就是！路人认为我是摄影师。非常好心的给我让了一个小位置。走的时候还问候了一句have a<br />
+good night，情感价值拉满啊<br />
+竟然还有老哥在楼顶放自己买的烟花<br />
+甚至有一炮手抖掉地上直接炸了，有点吓人</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-07-03</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[02:07:27]<br />
+今天去看了侏罗纪世界<br />
+纯纯爆米花电影啊，可惜没买爆米花<br />
+没有恐龙打恐龙有点失望</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-06-29</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:41:11]<br />
+创造安娜的第一集<br />
+真的是非常紧凑。<br />
+记者之前的采访事故，安娜辩护律师的家庭地位矛盾。安娜与记者之间的博弈，引出安娜对时尚和VIP地位的执念，以及对出名的执念，真的是高潮迭起的一个小时。<br />
+[02:00:25]<br />
+这两天过得比较昏暗，<br />
+很多事情好像只在脑子里停留一下就划走了<br />
+没回国，错过了外甥女出生。<br />
+辈分又大了一级。<br />
+老爸出差，高速路上遇到三车追尾的事故<br />
+从大货车和现场的缝隙里侥幸逃脱的例子<br />
+也是老妈文字发出来的。<br />
+感觉一直在错过一些事情。<br />
+翻看聊天记录，大多都是老妈发起的。<br />
+得主动开始分享一些了<br />
+这两天都是躺在床上，任凭自己昏厥过去<br />
+想主动睡着竟是有些困难<br />
+[02:18:01]<br />
+如果社会必要劳动被机器代替<br />
+是不是现行货币就没有了存在价值<br />
+美元存在的贬值压力也就不是什么问题了。。<br />
+[15:52:16]<br />
+电影五分钟快速check in啊<br />
+这梯子竟然能躺下来，还有脚垫<br />
+不错啊<br />
+巨大的轮胎还是蛮震撼的。特别是最后比赛的时候观众席，还有赛道镜头的巨大太阳。就是这个赛会像是被控制了一样，完全不安常理出牌。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-06-22</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:01:03]</p>
+<p>经典moksa和tax road house</p>
+<p>还去了一个隐藏风格式的酒吧<br />
+跟着爱喝酒的朋友勇闯特色啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-06-18</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:13:01]<br />
+20几度的温度，<br />
+泡泡室外泳池和温水看星星的感觉还是不错的</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-06-17</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>送别</h1>
+<p>[17:23:26]<br />
+路过匝道口，看到有流浪汉带着金毛拿着牌子站在那。时不时摸摸金毛的头。想起了油管顶层豪华公寓宣传片下面的评论。有的人活在如此奢靡的顶层公寓而100层之下则有人把这街道当家。割裂。<br />
+[19:34:19]<br />
+彩虹旗和无人驾驶汽车waymo<br />
+这就很三藩了<br />
+[21:21:43]<br />
+晚上9.30还没完全日落</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-06-15</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[02:33:14]<br />
+阿汤哥的碟中谍就这么结束了<br />
+除了潜艇倾覆和破解钥匙只有一个的奇异点<br />
+貌似没有什么特别的槽点啊<br />
+好多东西都临近结束了啊<br />
+感觉总是在告别<br />
+[18:57:55]<br />
+高速上，摩托车直接单论骑了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-06-12</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[03:01:39]<br />
+今天289演讲被拷打了啊<br />
+我们的新颖部分没有实现，有点难讲啊<br />
+又被一个问题带偏li</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-06-06</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>周五的final</h1>
+<p>[07:20:26]<br />
+好久没有7点起床了，<br />
+早八考试真是无奈hou，第一次在周五的车上看到这么多人。穿得短袖短裤竟然还有点凉飕飕的。六点开始每15分钟醒一次。醒了看iPad，心想闹钟咋还没响，一闭上眼就是题，循环往复三次。。。我是真的</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-06-05</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:20:08]<br />
+又要开始期末考了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-05-31</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[23:37:27]<br />
+端午节<br />
+肉粽，5刀一个，微波炉5分钟<br />
+有咸鸭蛋，肉，花生，和国内的粽子味道不一样啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-05-28</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[19:30:43]<br />
+we are just chips on the table.<br />
+Pawns <br />
+[23:39:24]<br />
+9.30床上躺了会直接给我干到现在<br />
+第一次</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-05-27</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[20:53:58]<br />
+好久没有体验到自己家断网断流量是什么体验了。事实上貌似完全没有体验过，今天体验到了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-05-24</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[23:08:15]<br />
+今晚去听学生乐队演唱<br />
+微信公众号文笔是真的好<br />
+大部分同学都大四了，最后一次演出<br />
+7Kahouso，牛逼。<br />
+最后的主场，告别不论有没有眼泪<br />
+都是情感感情拉满了。高音也拉满。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-05-23</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:37:53]<br />
+今晚打牌太爽了，<br />
+21点输了吃巨辣的薯片<br />
+打勾J，最后一把，xiran收了2张进贡的小王<br />
+手里有了六张王，刚好闷2个人葫芦<br />
+其中一个还是6个7加大王闷7个7。<br />
+掌声如雷霆，完全忘了1小时之前被保安提醒要小声一点（笑<br />
+嘴巴周围一圈还有灼烧感啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-05-22</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[16:59:35]<br />
+坐bus今天人很多<br />
+戴耳机站在后面，音乐开的很响<br />
+后座有一个姐妹推着行李箱要下车。<br />
+完全没注意到，还是被拍了拍才有反应。<br />
+尴尬了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-05-20</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[15:15:41]<br />
+咖啡课，课友讲述他的传奇经历。<br />
+他的一个朋友还没有摩托车驾驶证，<br />
+上完课2天就买车，10天后就骑着摩托140mph摔了一跤。除了手臂摔烂了之外像个没事人一样，1分钟后就骑上车跟上，离谱哦</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-05-18</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[23:39:59]<br />
+Andrej Karpathy   Cuda mode 的讲座<br />
+原来真的有人在海边度假的时候还在写代码<br />
+把pytorch的GPT2等效训练代码转到c,什么仙人啊。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-05-17</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>通宵</h1>
+<p>[04:32:05]<br />
+互帮互助剪头，获得了前后发际线非常上移的评价啊，索性在有法的区域还是比较密集的。</p>
+<p>这两天熬了几个大夜，经常看视频到3-4点，感觉生物钟已经有点不正常了，是时候通个宵把生物钟调回来了。加上中午去吃早茶，咖啡免费续杯，喝了三杯有点猛。F1排位赛的时间又这么难受。没想到21点还这么好玩,，主要是概率最终倾向对半加上自己决定加多少。德扑玩剩下的筹码做底也挺有意思的。</p>
+<p>[04:42:51]<br />
+潜水员戴夫是真好玩。不知道挺不挺得到7点看f1排位啊。<br />
+[09:00:36]<br />
+还是看着窗前慢慢变凉，<br />
+看了一场比较逆天的f1排位<br />
+法拉利q2全出</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-05-14</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[14:01:26]<br />
+前天吃冰淇淋<br />
+掉了一块巧克力，地上一直没有找到<br />
+今天出门，想把包边上水壶里几天的水倒掉<br />
+发现有一坨黑黑的在杯盖上，化掉的巧克力。<br />
+笑死，昨天背着包一天都没发现。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-05-12</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[00:56:40]<br />
+重现看了一遍双城之战<br />
+感叹于结构的紧凑，有了一点游戏经验角色也记得更清晰。第一季的金克斯，第二季的vamder。角色设计和游戏相称，维克托加入光荣的进化所以身后带了一个爪爪，能放技能。<br />
+interstellar <br />
+最感人的还是角色之间因为时间查带来的冲突抉择，贯穿整部电影。咋感觉啥时候写过。<br />
+现在有点处在一个没有特别大的压力，却又没有一个特别的目标愿意一直做。翻电影看,看完又觉得这浪费的时间总该留下些什么的尴尬境地。<br />
+潜水员戴夫还挺好玩的。前期探索一种有新东西，像素风格的过场动画也很有心。动漫cg感的分镜。<br />
+和家里视频，发现自己脸确实胖了，躺着都要有双下巴了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-05-07</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[19:06:44]<br />
+昨天咖啡课带了两包实验室上烤的咖啡回家<br />
+刚好是进门室友在就给他了。<br />
+早上起床出门刚好闯见他也刚起来泡咖啡，<br />
+不知道有没有被震撼到啊。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-05-04</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[00:03:58]<br />
+不知不觉好久没写了啊😯<br />
+前几天网页版上不去没法自己保存了就有点不想写。重温the big cell out，08年的疯狂啊。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-04-24</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[23:17:11]<br />
+回程的bus，我和一个老哥蒙头下车<br />
+隐约听见后面有呼喊声，摘下头戴式耳机往后一望，发现bus竟然没走，一脸疑惑。<br />
+看到driver（为啥这里代司机就感觉怪怪的）就站在前门，看到我先摇摇头然后指了指我的方向说that guy。<br />
+此时我还是有些疑惑，拿不定他是在说我还是我更前面的老哥。犹豫了一会跑上前叫他，没反应，走到身后拍拍胳膊才有反应。我向后一指他便心里有了个大概，撂下一句shit就回头了。</p>
+<p>我原地愣了几秒，向公寓的方向走去，期间一步三回头还想确认一下是不是在叫我。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-04-22</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[23:18:07]<br />
+这两天做layout的lab<br />
+泡在电脑前了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-04-18</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>牌</h1>
+<p>[23:06:50]<br />
+今天学习山东 5-6人的牌局<br />
+保皇和勾击啊<br />
+达成开心局了，xiao哥一直拿好牌<br />
+我打了两次5-6连队保3出局</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-04-17</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>s7e3/4有意思啊<br />
+情节都出乎意料<br />
+[02:26:32]<br />
+窗外自动喷淋浇水<br />
+凌晨两点半，嘘嘘的<br />
+[02:38:14]<br />
+结束了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-04-15</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[01:12:45]<br />
+周末不知道为什么<br />
+突然想看速度与激情，<br />
+从1-9看了个遍。<br />
+保罗沃克在的几部还是不错的</p>
+<p>今天得赶due了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-04-11</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>篮球</h1>
+<p>[23:02:35]<br />
+在山顶看了一场NBA<br />
+哈登啊。好多犯规都怪怪的<br />
+第一节快船有点唐，直接被拦断3次<br />
+第二节又很快追回来了。<br />
+最后国王主场1分惜败，战斗到最后两秒<br />
+气势还是很足的</p>
+<p>回来的bus上发生了一件很搞的事情啊<br />
+一个墨西哥裔的傻逼，下车无缘无故骂坐门口的朋友，挑衅要他下车还扇了他一巴掌。<br />
+艹。司机给了朋友一张表可以调镜头协助调查。不知道后续咋发展了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-04-09</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[09:00:19]<br />
+做梦直接梦见国内遇到黑帮<br />
+上演中国版双城之战啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-04-06</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[21:34:04]<br />
+周末的疯狂<br />
+本来的计划全都没做<br />
+在家躺了到中午</p>
+<p>[21:40:51]<br />
+突然意识到我不喜欢住在高层，<br />
+还是喜欢脚踏实体的感觉。<br />
+可能另有很多人也有这样的感觉吧，<br />
+但一栋高层居民楼的一楼始终只有一层啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-04-01</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[13:36:08]<br />
+早上8.00起来上早课。上到1.20caffe lab结束<br />
+9点的课 fundamental model （GPT这种<br />
+的个人化。内容还挺有意思的就是好早啊。</p>
+<p>caffe课旁边的老哥好健谈的。他竟然还是第一次喝咖啡。<br />
+又是last quarter，在Davis读了4年竟然没有student ID。全奖+financial aid三个月3k，真是上学基本不要钱了。对面的老姐其实一点也不喜欢咖啡，一闻到味道眉头皱的哦。<br />
+课程是很light，一周还只要去一趟。<br />
+第一节课让我们尝试了不同浓度的咖啡因水。<br />
+supper bitter 的浓度真高，尝完苦味在口腔萦绕10分钟有余。然后尝试2种利比里亚和g（忘了哪里了）的咖啡。</p>
+<p>[18:41:35]<br />
+lol和同学爽玩了一会，遇到一把挺离谱的局。<br />
+谁也没法把最后的水晶推掉。第一次感觉大乱斗还可以能玩。<br />
+跑步赶上公交, 差一分钟就赶不上了。<br />
+[18:46:26]<br />
+然后遇到过火车，先过了一个火车头<br />
+等杆子收起花了一分钟，期间有几个老哥直接骑车过了。。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-03-29</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[20:21:16]<br />
+去朋友宿舍<br />
+尝了点玉米饼，全油炸味道还不错<br />
+比我一年前的尝试好很多，估计油锅有很大帮助。<br />
+听他室友和他聊天，原来真存在17岁数学本科毕业，全A+的人存在吗。。。<br />
+上天不公啊，虽说我这么摆好像也不能说什么。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-03-27</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[19:46:04]<br />
+最近是乏善可陈啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-03-23</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>星期日</h1>
+<p>[18:24:19]<br />
+睡到12点醒就是爽啊<br />
+和学长聊天，确定一下简历上改补的项目方向。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-03-20</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>累</h1>
+<p>[00:29:47]<br />
+全速运转的期末周第几天了？第5天了起码<br />
+最少还得来一天。。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-03-16</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[00:44:12]<br />
+和小猫玩，被头蹭蹭贴贴了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-03-14</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>月全食</h1>
+<p>[00:52:50]<br />
+可恶的云，<br />
+没它就能看到血月了。<br />
+现在只能瞥到一点点</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-02-23</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>Tahoe</h1>
+<p>[18:31:26]<br />
+出去玩，<br />
+差点乐极生悲啊。<br />
+朋友在海边石头上拍照，拍完抖了两下身子<br />
+只听到咚咚咚，噗通一声，绝望啊。<br />
+只见他义无反顾的马上沿着石头滑下去，<br />
+太阳正在下上，还好此时天边还有一丝亮光。<br />
+光线不足判断不出深度，<br />
+手先捞了一下摸不到，后来整个身子浸入冰冷的湖水中捞起来，起来脚都没有知觉了。<br />
+索性</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-02-20</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[00:58:08]<br />
+一点钟听到隔壁party了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-02-17</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[00:39:20]<br />
+最近感觉都好日常，<br />
+日子一天天过去。<br />
+早上倒是隐约记得梦见了什么<br />
+但是醒来时只有一丝残影</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-02-14</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[13:08:42]<br />
+原来班上年纪比较大的老姐是CC转过来的<br />
+想要在undergraduate的时候做研究<br />
+一起吐槽了一下GPA系统。<br />
+真的动手调探针位置，测出场效应管器件IV curve还是蛮有感觉得。从理论到实际了属于是</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-02-12</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[00:30:21]<br />
+看到了好多柿子样式的汤团啊</p>
+<p>[00:45:18]<br />
+eva的歌不错，可以看看up解析<br />
+可能是eva催生了米哈游这个怪物把（狗头</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-02-09</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[21:23:27]<br />
+最近写日记频率变了<br />
+这周末也太惨烈了<br />
+全都窝在家里写一个作业<br />
+明天还有两个截止，今天才发现周三还有midterm，要爆炸了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-02-04</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[17:06:29]<br />
+这雨下的，<br />
+没风时漂漂，<br />
+有风时凛冽，吹得我在雨中飘摇<br />
+感觉回家了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-02-03</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>周一</h1>
+<p>[09:59:02]<br />
+光顾着给猫猫拍照，忘了时间<br />
+出门的时候手机还丢在房间里忘记拿了，<br />
+一路狂奔，看着bus启动<br />
+但司机貌似看到了我们没追上的人<br />
+停下来登了我们30s<br />
+感激<br />
+6点起来抢课还是比较顺利的<br />
+[23:47:37]<br />
+晚上又在厕所里抓到他俩</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-02-02</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[11:07:28]<br />
+晚上上厕所，开了1分钟门，小猫溜进来了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-02-01</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[10:50:39]<br />
+昨天lab，戴手套<br />
+手机短焦竟然能隔着手套开诶<br />
+[19:09:08]<br />
+夜晚，小雨，迎面而来的车灯<br />
+去哪里呢，当然是去Costco啦<br />
+[01:16:10]<br />
+德扑最后顺子面<br />
+最后一把了大家也没什么惩罚<br />
+all in 了我没跟，结果竟然没人有顺子<br />
+比高排j 8对过了j 6，我把j 9扔了<br />
+太有节目效果了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-01-28</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>除夕</h1>
+<p>[01:04:47]<br />
+连赶两天deadline喽<br />
+[23:20:43]<br />
+先不管明天的deadline了，<br />
+除夕先下个馆子打个牌<br />
+打了两把普通局，然后一张牌直接找不到了<br />
+少了一张，翻天到底找不到，怪了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-01-22</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[19:30:41]<br />
+下午三点到家，<br />
+横倒在床上直接睡到5.30<br />
+爽</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-01-21</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>生日</h1>
+<p>[23:39:57]<br />
+国内时间生日咯<br />
+今天被老妈提醒到了，不然还没意识到22号这么快就到了。感谢老哥们在没什么提前约的条件下就能来聚。<br />
+先吃了顿牛排，尝试了一下3-5分熟的牛排。<br />
+safeway的蛋糕也不错，不是太腻。<br />
+好久没这么多兄弟朋友陪我过生日咯,幸福</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-01-20</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>学习桥牌</h1>
+<p>[01:40:32]<br />
+今天打了三波<br />
+首先是一个小时的灌蛋时间<br />
+平平无奇，除了王哥拿了一把天王牌，<br />
+两把同花顺一副5连炸<br />
+再是2小时德普时间<br />
+今天战况一般，同花赢了一把大的输了一把大的，最后统计筹码赢了一点点<br />
+本来桥牌只打一两把练手学习的的，<br />
+结果达到1.30h，是有点上头，<br />
+要记得比德普和灌蛋多好多啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-01-16</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>离别</h1>
+<p>[00:23:10]<br />
+朋友回家了，<br />
+刚好今天食堂5周年庆<br />
+菜不错，2点吃到4点，在凛冽的风中<br />
+两个小时的车程显得有些漫长却终有重点<br />
+一路摇摇晃晃听他和本科的朋友聊天<br />
+最后车程的四分钟却显得又那么短暂却漫长<br />
+取下行李箱，即使手挥了两三回，byebye说了几遍，这离别的步子还是在1分钟内走完了。<br />
+可能还是我过于多愁善感了吧，<br />
+下午开始眼眶湿润过，<br />
+索性没有留下来。<br />
+回到家又开始用美剧麻痹自己了<br />
+[23:22:37]<br />
+困，课上回来看剧看到一半都能睡着</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-01-13</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[17:35:43]<br />
+学校路上有一群火鸡<br />
+[23:04:48]<br />
+小红书真多了好多英文“refugee”<br />
+看视频，<br />
+1.美国Hilton之类的企业已经把所有房产外包出去了这美国这个国家的建筑业何其相似<br />
+2.recreation facility；游艇上啥都有<br />
+休闲娱乐活动，定义为不在工作时的enjoy ment</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-01-12</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>逆概率的牌</h1>
+<p>[00:53:33]<br />
+今天晚上打德扑，<br />
+感谢王哥泡面+鸡蛋的款待。<br />
+刚开始还在抱怨手牌和第一次翻的三张牌凑不出来三个，一把直接开业了，平时不开张，开业吃三年哦。<br />
+感谢王哥的助攻，开始场上的三张牌是人头的散牌，我只能和k凑成对子，复盘时才知道王哥此时已经能凑出顺子了，所以开始下大码。我觉得手里两个K对子已经比较大了，莽到第四张牌，真好和手里另一张牌组两对，想着前两把还没当过赌🐶赌大的，就继续上被，没想到又出了个k，概率上来说是挺小的。没有这个k我就G了，组不成葫芦比顺子大了。<br />
+虽说咱是学术讨论，筹码就只是筹码，但看最大面额的筹码翻了一番还是比较爽的。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-01-10</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>丢耳机</h1>
+<p>[21:07:58]<br />
+吃越南粉的时候<br />
+耳机盒子掉地上了，<br />
+捡起来也没有打开来看。<br />
+到家才发现只剩下左耳了，悲催啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-01-09</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[22:41:31]<br />
+感觉自己有点声控<br />
+computer graphic的老师声音好像YouTube3blue1Brown<br />
+听着挺舒服的</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-01-07</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[23:50:07]<br />
+上了一天课。<br />
+有一个讲3D manufacturer的cs课挺有意思的<br />
+我昨天刚刚刷到sagrada familia的视频<br />
+今天上课就讲当时做物理模拟的方式，<br />
+倒过来用链条拉着，模型倒置过来就刚好和重力压缩是一样的了。没电脑的时代也很聪明啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-01-06</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>日常</h1>
+<p>[18:15:13]<br />
+中午吃了个大汉堡<br />
+份量之大和innout的double大概差不多<br />
+[18:16:45]<br />
+下午上课竟然碰到了组会上的博士<br />
+教室里就算上我们就三个人<br />
+寒暄了一会<br />
+[18:17:37]<br />
+晚上open rice kitchen<br />
+糖要25%少糖这次竟然真少糖了<br />
+正常了，不错。溏心蛋还是甜的</p>
+<p>[18:22:58]<br />
+日常断网是好习惯<br />
+一段时间</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-01-05</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>6 flags</h1>
+<p>[12:48:12]<br />
+坐小丑joker过山车，<br />
+一开始以为只有一点点高度，<br />
+没想到最大的坡被藏到里面了<br />
+[13:45:20]<br />
+Batman故障修了一会<br />
+我们在通车的前一秒出去了<br />
+排了一个快速通道<br />
+第一圈自由旋转最吓人，闭着眼睛没什么感觉<br />
+[14:46:25]<br />
+superman的两次大坡向下冲刺最刺激，<br />
+开始就很快，倒转的时候比较慢。<br />
+主要是看不到前面，不知道什么时候会突然向前冲<br />
+[15:44:38]<br />
+坐kong倒转座位的已经不是很明显了，<br />
+就只有感觉左右脸颊和肩膀撞的生疼。<br />
+[15:47:34]<br />
+空中旋转芭蕾就很平静啊，<br />
+伸出右手摸风的感觉还不错<br />
+[16:52:23]<br />
+大摆垂还挺爽的，<br />
+没有到90度的时候失重感不强。<br />
+刚好上一波还有一个位置留下，刚好卡入<br />
+在黄昏的时候坐还能看到好几次日落<br />
+[18:19:23]<br />
+在一家尼泊尔风味的餐厅吃饭<br />
+LASO，店员解释菜单好仔细哦<br />
+菜单简单每一个都讲得很详细。<br />
+[21:43:21]<br />
+到家了，尾椎骨在几次摧残下已经开始嚎叫了<br />
+得躺会。回来的时候偏头痛一般的症状倒是好了很多。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-01-03</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>日常</h1>
+<p>[23:37:48]<br />
+出去看流星了<br />
+然而云太厚了没看到<br />
+小猫真好玩，但是挺害怕陌生人的<br />
+除非我手上拿着吃的不然不敢靠近我</p>
+<p>蹭了一顿group meating的饭<br />
+professor慷慨。<br />
+是之前去过的泰式餐厅，咖喱味很浓郁<br />
+教授妻子还讲了一个教授为了剩下5美刀，<br />
+爬山擅闯no transpassing 标志的故事</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-01-02</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>Vegas的乡村回家路</h1>
+<p>[13:19:19]<br />
+路边有房子的地基哦<br />
+上层建筑风化完了</p>
+<p>[17:49:52]<br />
+天黑了，横穿内华达，除了1小时一遇的半废弃小镇什么都没有。全程一条直路，分叉出土路通向山脚，基本全程没有信号。非常乡村美国啊。</p>
+<p>51区外部纪念品+青色大湖</p>
+<p>[23:30:51]<br />
+坐了一天的车了哦<br />
+第一次体验，有点累但是还可以</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2025-01-01</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>2024最后一天</h1>
+<p>[19:27:53]<br />
+早上威尼斯人逛了一圈<br />
+和小时候澳门的印象完全一样，<br />
+就是底下的赌场没有围墙</p>
+<p>下午胡佛大坝<br />
+照片拍不出来向下看时候的跌落感<br />
+大是真的有点大，16mm的广角都拍不下了<br />
+[20:29:02]<br />
+饭店对面就是法拉利店<br />
+适合赌场得力的中国人<br />
+[00:00:06]<br />
+倒计时结束，街上所有人的欢呼声<br />
+烟花🎆看起来倒是很普通，<br />
+两拨高潮时候的欢呼声倒是非常震撼的</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-31</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>7</h1>
+<p>[14:58:17]<br />
+吃网红著名寿司餐厅sakana<br />
+点了很多寿司，各种不会念名字的鱼肉<br />
+老板非常实诚，sushi品类给的每份米饭都很少，就不太容易饱。天妇罗冰淇淋甜品<br />
+外酥里冰的<br />
+还点了两份神奇名字的The shit<br />
+I love my ass roll，<br />
+还好只是名字比较神奇，味道非常正常</p>
+<p>[21:07:59]<br />
+空中马戏团，<br />
+就垂在10米高的窗帘布一样的绳上做各种动作表演。全程无安全绳 <br />
+歌者高音好高啊。<br />
+前面的小情侣好有意思的<br />
+女生怂恿男生上台参加表演直接，<br />
+直接把他手举起来了</p>
+<p>[22:44:36]<br />
+过山车看起来爽<br />
+坐起来也蛮爽的<br />
+有一次倒转<br />
+开头的两个坡比较爽，落差很大<br />
+感觉被压倒自己的椅子上了。<br />
+过山车启动之前还有人试叫了几下，结果所有人都开始叫，非常搞笑。<br />
+坐我们前面一排的人还挺猛的，双手放在空中。<br />
+不像我，只是握紧椅子上的扶把并且担心扣子会不会打开来。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-30</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>7</h1>
+<p>[14:58:17]<br />
+吃网红著名寿司餐厅sakana<br />
+点了很多寿司，各种不会念名字的鱼肉<br />
+老板非常实诚，sushi品类给的每份米饭都很少，就不太容易饱。天妇罗冰淇淋甜品<br />
+外酥里冰的<br />
+还点了两份神奇名字的The shit<br />
+I love my ass roll，<br />
+还好只是名字比较神奇，味道非常正常</p>
+<p>[21:07:59]<br />
+空中马戏团，<br />
+就垂在10米高的窗帘布一样的绳上做各种动作表演。全程无安全绳 <br />
+歌者高音好高啊。<br />
+前面的小情侣好有意思的<br />
+女生怂恿男生上台参加表演直接，<br />
+直接把他手举起来了</p>
+<p>[22:44:36]<br />
+过山车看起来爽<br />
+坐起来也蛮爽的<br />
+有一次倒转<br />
+开头的两个坡比较爽，落差很大<br />
+感觉被压倒自己的椅子上了。<br />
+过山车启动之前还有人试叫了几下，结果所有人都开始叫，非常搞笑。<br />
+坐我们前面一排的人还挺猛的，双手放在空中。<br />
+不像我，只是握紧椅子上的扶把并且担心扣子会不会打开来。<br />
+[02:29:34]</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-29</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>6</h1>
+<p>[11:09:05]<br />
+死亡谷在这个冬天的天气好像也没那么可怕<br />
+确实有一辆大卡车在路边刹车烧起来了<br />
+浓浓的黑烟啊。对讲机双车对话是不太一样的体验</p>
+<p>北美最低点，盐湖地，没什么特别的反应。<br />
+向外走了比较远，用长焦拍远处的人就有种微缩景观的感觉。别的景点主打一个各色的岩石，五颜六色的。</p>
+<p>Artist Drive体验很不错，有两个深坡上下起伏会很爽。些许路段两旁的岩壁都非常贴近车道，很出片。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-28</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>5</h1>
+<p>[11:46:41]<br />
+第一次尝试广式早茶，<br />
+店员推着餐车一桌一桌问，<br />
+牛杂加上猪血，第一次尝试哦</p>
+<p>[22:55:34]<br />
+逛了Huntington，<br />
+富家western railroading巨人的侄子的家<br />
+两三个小时还没逛完，门口简介就有10min<br />
+有本多图层的大树还挺有意思的<br />
+art museum，American art museum<br />
+中国园林和日本园林，回家了</p>
+<p>前往airbnb的路上，<br />
+有段路前后左右2-3mile什么灯光都没有<br />
+只有车头的远光灯照亮前方几十米的道路<br />
+airbnb的老姐把家布置的好温馨的<br />
+到处都是旅游的照片和杂志。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-27</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>4</h1>
+<p>误删了，亏<br />
+[22:55:34]<br />
+战列舰退伍老哥，<br />
+真的热情。</p>
+<p>Monica的beach house有一个老哥坐在火堆旁边，向下看着芸芸众生。回程的时候还能看到四个人享用晚餐，阶层啊。</p>
+<p>意菜酱汁是真的浓郁</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-26</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>3</h1>
+<p>[00:01:37]<br />
+杜莎蜡像馆，体验不错，照片里都非常的真，适合表情管理好的人合影</p>
+<p>现在倒头就晕厥，少写点</p>
+<p>上天文台，快要sunset了来不及换停车场，<br />
+直接停路边爬上山，0.8mile。沙土路段，上下坡都惶惶的，还要担心车会不会被拖走或贴罚单 <br />
+但挺值的，地上还有标记落地地点的引导线 。看到落日景观+情侣求婚成功。</p>
+<p>又去了GTA的取景地朝圣。因为Hill的标志周围都停满了,所以停在了解到偏向里面的位置。在去michael家路上车道左手边一路都是和一位大声打电话的绿衣服人士，像极了Michael家的败家儿子。Michael家还有女主人牵着狗出来，太像了太像了。迈凯轮停在车门口</p>
+<p>晚上被朋友拉去山上看downtown。<br />
+广角+三脚架，不同角度都拍了一些。<br />
+路上桥洞里还有一位流浪汉横穿马路，完全不看来车, 差点撞到。<br />
+有一对情侣坐在车天窗上，看着天际线，<br />
+旁边无人，是挺爽的</p>
+<p>去吃了上次来的时候吃的韩餐，<br />
+就是排了1个多小时，味道似乎就一般了<br />
+没有上次来的时候就惊艳，就是多了一个考奶酪抱怨。也许这1个多小时的等待没比过当时放松的心情吧。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-25</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>2</h1>
+<p>[9:25:01]<br />
+昨晚想微信文案纠结了老久<br />
+如果把这一天喂给ai.并且给一个字数限制，估计会有一个结果吧。但这和纠结过后得到的简单文案结果真的一样吗。对我的意义真的一样吗?<br />
+看早餐华夫饼直接喷到传输带上加热滚出体验还是挺神奇的。<br />
+[22:16:35]<br />
+白天的Joshua Tree和夜里的景色真完全不同。<br />
+但还是逃不出各色的岩石和树木<br />
+攀岩，踩沙，进石头<br />
+毕竟美墨边境的沙漠。<br />
+再次光顾Dolan新疆菜。<br />
+大盘鸡还是那么的量大管饱，<br />
+炒饭和面条还是那个味。<br />
+快门一直按一直爽，选篇火葬场</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-24</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>1</h1>
+<p>[12:13:57]<br />
+Palm spring缆车体验不错，<br />
+先开一段很美西的山路进峡谷<br />
+和国内的缆车不同，一条道上只有两辆车<br />
+15分钟一班，9.50pm结束，1963年就建成了<br />
+现在换了车厢，是和旋转餐厅一样会绕着中间旋转的。可以看到四面八方的风景</p>
+<p>[14:17:12]<br />
+坐完缆车去小镇的路上，<br />
+从上山看到了路经过，<br />
+看着傍边的风力发电机向前。<br />
+2车道转一车道的时候没注意到牌子差点蹭到旁边的suv老哥。美国西部摄影小镇还是很有感觉到</p>
+<p>[15:33:04]<br />
+innout点餐的时候先说one double double<br />
+电源以为我点了套餐1，我看价格不对说了问了一声，没想到还附赠了我一杯饮料。还有merry Christmas的祝福</p>
+<p>[22:38:53]<br />
+今天高速开到86mph了，和前车的距离还在不断拉远。晚上真暗，去国家公园的路上朋友直接开到了对向车道。我还记得我还处在半梦半醒的边缘马上睡着了下一秒后排的汽水就把我砸醒了。狼狈的转了个大弯。Joshua  tree 真的偏，沿路开进一点点就能拍星空了。印象里肉眼能够看到星星最多的一次，能够肉眼看到银河。可惜和山那一头的城市灯光有点重合了，总是还有点光污染。</p>
+<p>晚饭cheese cake factory. 想要省一下小费，就带回酒店大厅吃。塑料刀叉，快要划不动了，经典lemonade还是非常好吃的。但因为太甜了，就出现了大家都不愿意吃最大块的问题，互相推托调侃。还因为没有盘子就拿塑料杯盖放蛋糕，真是朴素充实（糖分）又寒酸的圣诞夜呢。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-23</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>再次出发</h1>
+<p>[12:25:48]<br />
+起飞喽，和朋友的朋友碰头<br />
+刚好他撞到了教会的另外一个老哥，<br />
+又因为是在做southwest可以自己选座位，就坐在了一起。southwest竟然全是economy。</p>
+<p>老哥竟然本科也是在戴村念的，<br />
+当时读的chemistry后来转到了publication<br />
+Pearson publication<br />
+remote，一点打满8小时就OK了，爽啊<br />
+但他信教所以和朋友跑到UIUC，国际学生多，在此布教</p>
+<p>[17:28:00]<br />
+美国租车+借车还是挺方便的<br />
+我用国际驾照+护照马上就办好了<br />
+23年的雪佛兰玛里布<br />
+是时候展现我踩油门的技术了</p>
+<p>[18:53:23]<br />
+吃饭，餐厅里有一桌老爷爷老奶奶，<br />
+头上竟然还戴着鹿角，真的是全员参与哦<br />
+medium rare 也不是很生，肉质还是不错的。<br />
+pizza正常味道但是做得挺薄的<br />
+第一次用到split账单，一张单子放三张卡。</p>
+<p>[19:24:53]<br />
+palm spring有一座巨大的玛丽莲梦露的雕像<br />
+经典的压裙摆照片被放大到9米高<br />
+难以言表</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-22</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>聊天</h1>
+<p>[12:00:21]<br />
+找到了丢失已久的air pods<br />
+原来塞到背包的最外层了，从来不差，怪不得找不到。<br />
+[19:33:19]<br />
+和朋友去Chicago二号机场送人，<br />
+岔口开了半天没看明白，差点错过<br />
+肉眼可见的疲惫啊。<br />
+周五能推掉一点工作（挺好的）<br />
+周日又被拉来开会,不过工作能remote。<br />
+下午去童年玩伴公寓做客<br />
+3个小时我把所有能想到的话题都聊过去了<br />
+甚至安利了你的名字和这个日记app，聊到了他们的关系。不知道不玩游戏不看二次元的她会不会在健身的时候看<br />
+为什么不喜欢玩RPG，最终都不是自己，若脸模像自己可能会买，但也是没成本的条件下。这也是ai最后推行的障碍吧，o3的成本太高了。<br />
+我的酒量是挺薛定谔的，想微醺马上就微醺。<br />
+我喝了酒貌似心理防线会少一道，直接会考虑很久说这话合不合适，喝了酒就不考虑了直接出口，导致所有话题和我的英语作文一样，衔接非常生硬，只会用所以xxx。<br />
+甚至还聊了一会npy的问题。以及同性朋友和异性朋友之间的区别，得到的结论还是两种朋友导致的话题的区别。还有身边的朋友圈导致能难接触到白男白女。<br />
+她有朋友没抽到H1-B就relocate到伦敦去了，所以房间里多了两台孤单的显示器。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-21</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>一日行</h1>
+<p>[17:31:24]<br />
+疯狂的一日行，<br />
+早上10点出发4小时去4小时回。<br />
+后院又扑上了一层薄雪，有小猫脚印</p>
+<p>汽车博物馆，<br />
+陈列了一堆历代总统车，火车，双翼机<br />
+还有蒸汽机，转轮巨大。<br />
+看到了勒芒GT的真车，车身上还附满了黑泥。<br />
+钢刹和碳陶的重量对比demo令人印象深刻，<br />
+钢刹单手都快抬不动了，碳陶可以轻松推起<br />
+[23:16:44]<br />
+晚上中东区又吃了一顿烤肉<br />
+价格挺实惠的，二层服务慢了一点别的都挺好<br />
+吃完后机场开车去tgts3e1的废弃工厂区转了一圈，美国版大写的拆字条栏杆上铺满。<br />
+又去市中心的打卡点驶过，除了中心圣诞树挤满人之外几乎无人的街道，唏嘘啊。<br />
+面包夹着烤肉大蒜酱大快朵颐哦<br />
+回程的时候还是那几个逃不过去的问题<br />
+工作和去留的问题。但聊得还是挺开心的。<br />
+随机匹配了两位路人开到了120mph，<br />
+想想挺疯狂的</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-20</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>失败的尝试</h1>
+<p>[13:50:33]<br />
+送朋友去了机场<br />
+xhs搜芝加哥的新疆菜，到了发现没开门<br />
+街上走着进了一家三个开的烤肉店，牛肉很顶啊。吃完上了盘小茴香，刚入口有点小怪，越嚼越上头。忍不住，在旁边的超市买了一小袋。<br />
+[23:19:55]<br />
+顶着大风拍了几张CBD的照片<br />
+回城路上雪下得很大<br />
+送别了属于是</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-19</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[13:50:33]<br />
+送朋友去了机场<br />
+xhs搜芝加哥的新疆菜，到了发现没开门<br />
+街上走着进了一家三个开的烤肉店，牛肉很顶啊。吃完上了盘小茴香，刚入口有点小怪，越嚼越上头。忍不住，在旁边的超市买了一小袋。<br />
+[23:19:55]<br />
+顶着大风拍了几张CBD的照片<br />
+回城路上雪下得很大<br />
+送别了属于是</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-18</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[20:41:52]<br />
+晚上又去Chinatown了<br />
+29🔪的韩餐，饮料，肉，冰淇淋吃饱了<br />
+爽。早上称体重少了4kg恶意补偿了属于是<br />
+[00:39:17]<br />
+原来northeastern可以中断一个学期<br />
+调一个学期不上课，晚点毕业，那个学期还不用交钱，怪不得说就业友好<br />
+和去Boston的时候认识的老哥打wot聊了会天。我手贱这种不怎么玩的游戏也抽卡里。<br />
+听说他还认识一个朋友也走FPGA的方向<br />
+有点意思哦<br />
+[22:19:11]<br />
+这两天睡着了，起来很虚啊<br />
+下午吃一顿还川菜，猪蹄+正新鸡排<br />
+吃饭的时候聊天朋友提出了个概念能有意思<br />
+说真正的富人的乐趣到底在什么地方<br />
+车，船，房，人理论上中产都能接触到，<br />
+可以租着玩玩，那他们最终的乐趣究竟何在？<br />
+就是萝莉岛和指挥别人吗。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-17</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[20:41:52]<br />
+晚上又去Chinatown了<br />
+29🔪的韩餐，饮料，肉，冰淇淋吃饱了<br />
+爽。早上称体重少了4kg恶意补偿了属于是<br />
+[00:39:17]<br />
+原来northeastern可以中断一个学期<br />
+调一个学期不上课，晚点毕业，那个学期还不用交钱，怪不得说就业友好<br />
+和去Boston的时候认识的老哥打wot聊了会天。我手贱这种不怎么玩的游戏也抽卡里。<br />
+听说他还认识一个朋友也走FPGA的方向<br />
+有点意思哦</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-16</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>出发</h1>
+<p>[02:59:30]<br />
+和室友感慨等我回来的时候他可能已经回国了。理东西聊天到这个点，明天6点还得出发 <br />
+要闭目养神一会了。<br />
+[07:28:09]<br />
+出发了,<br />
+小雨映照着粉红色的日出🌅<br />
+[11:42:02]<br />
+10点的飞机晚点1.40分钟了<br />
+前1小时拿起相机玩了个1小时摄影挑战哦，<br />
+拍了点照片发朋友圈。<br />
+终于坐上飞机了，旁边两位大伯大婶住在芝加哥，来sf看女儿啊<br />
+[15:52:18]<br />
+Alaska航空大赞，text免费，可以发微信文字<br />
+日记连不上倒是。<br />
+[20:13:15]<br />
+芝加哥，强记，蟹肉，赞<br />
+咖喱鱼丸，好吃，但是8小个要7刀<br />
+[21:11:17]<br />
+原来住过的房间还有留下了自己的痕迹<br />
+甚至直接找到了半年前丢下的拖鞋</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-14</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>朋友的毕业典礼</h1>
+<p>[03:25:09]<br />
+考试周终于结束啦<br />
+3点半还没不困，有点罪恶感<br />
+[09:35:47]<br />
+两个人独享空bus<br />
+陪室友去target极限买皮带<br />
+差点ceremony吃到了<br />
+[10:03:02]<br />
+围着场外转差点以为找不到他了<br />
+还好抓拍到了瞬间<br />
+[11:39:26]<br />
+典礼结束的时候，<br />
+雨过天晴开太阳了诶<br />
+[17:29:40]<br />
+好久没和老妹打电话了<br />
+聊了聊她们动员大会上班里另一个同学怼老师的事情和豆包ai的使用问题<br />
+冬至家里去扫墓，爷爷奶奶旁边又多了位战友</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-13</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[08:39:21]<br />
+梦到一些很宏大的东西<br />
+星系之间种族的对抗，漫威超级英雄到<br />
+星球之间的殖民，在中国东部家门口看到火箭发射。<br />
+应该还是有未来的吧。<br />
+[21:18:49]<br />
+一大早走20分钟到Ryder做team project<br />
+中间还经历了老师没有指明，这个到底能不能算小组作业的挣扎。<br />
+烤棉花糖，一面直接烤焦了。<br />
+录三分钟的讲解视频，开场直接笑场，录了好几个take才过<br />
+晚上的炸鸡等待时间劝退了，等了很久才拿到。<br />
+Bone less看起来少了很多，吃起来还不错，虽说点了偏辣的Korea spice但是一点不辣，中国人体质啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-12</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>Process + TGA</h1>
+<p>[00:45:28]<br />
+巧克力酱油味的精酿，喝完嘴唇甜甜的</p>
+<p>[20:58:29]<br />
+下午在教授office hour结束的时候去找他<br />
+看了简历还是让我发邮件找他约时间。嗯。我第二句话提议要不要用中文，他没回我（哭<br />
+朋友约的另外以为年轻教授还是挺有意思的，<br />
+给他一个作业，让他列40个感兴趣的方向和值得研究的方向。<br />
+读博就是给你10亿你也会投入这个方向，不放弃，而不是转手就订机票去夏威夷。</p>
+<p>第一次看TGA直播啊<br />
+很多预告片，很多意料之外的奖项获得者，特别是最佳游戏，嗯，和设想很不一样啊，黑神话还是没有拿奖。<br />
+在polymarket这个赛博赌场其实早已有了偏向，资本永不眠啊</p>
+<p>有个恐怖的想法，人类文明能实现的最平等的公平，想要除去层级，会不会只有一起毁灭一个选项。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-11</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[08:17:09]<br />
+不知为何，梦到做育苗实验<br />
+选种子，算存活率，改条件对比<br />
+我寻思我也没选过生物啊。<br />
+[18:11:13]<br />
+Claude的写代码能力是还不错，<br />
+大半个下午就把课设的代码基本整完了。<br />
+接下来就要我理解他写了什么然后写报告了</p>
+<p>重新看了一遍<Friends with Benefit><br />
+有好多小细节，背景里的白色马车，剧中结尾的BGM前一秒还是男女主吐槽的焦点，最终成为了故事结尾的旋律。<br />
+女主在袒露自己骂脏字之前会眨眼后剧中还是有体现（闹别扭的时候,Asshole之前）<br />
+看的过程中我还在想把所有注意到的细节记下来，但是转念一想，记下来了又如何，网上不知道已经有了多少份的剧情解析和剖析。回顾老经典对我来讲最后还是回归到体验流畅剧情的舒爽心情，文字难以表达的情感。明线暗线交错的感觉。</p>
+<p>剧中的父亲早年就老年痴呆，刚好今天xhs刷到有人留学时候父亲突然得病，看了一半就不太看得下去，文字就像是二项性，看似苍白的没有温度，却时而能激起对未知的恐惧情绪。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-10</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[23:09:56]<br />
+走路上人行天桥<br />
+方圆一公里路上没人，<br />
+身旁路过一脚踏车，撂下一句good night</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-09</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[23:08:55]<br />
+记<br />
+holly Molly<br />
+I want to go home early</p>
+<p>小米系统更新啦，加了点ai功能，<br />
+看我之后一周能用到多少</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-08</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日回溯</h1>
+<p>[13:55:04]<br />
+周五上完课在同学浴缸里剪头发<br />
+两鬓修干净了，感觉还行哦<br />
+周六晚吃火锅，小肥羊底料<br />
+成都的同学调的酱料是真的好吃，芝麻，葱，香油，海鲜酱，想念国内的火锅了</p>
+<p>[22:03:02]<br />
+今天看美国加州lost coast的视频。听到了上世纪60年代嬉皮士拓荒的故事，最引人深思的还是大麻的合法化。up拜访了一位老哥，10岁和老妈学习种植，讲当年5500刀一磅，一颗就可以赚1w多，现在合法化后只有300刀一磅了。讲当年躲直升机，种树在树屋里种躲DEA. 后来蹲了10年牢(最低限制)，母亲也在自己坐牢期间去世。最讽刺的是现在他可以直接把一小罐叶子交给up手里，但是现在联邦监狱里还有因为这一小罐东西关着的人，ironic啊。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-05</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[23:57:42]<br />
+最后一节英语课啦，<br />
+竟然有点感慨见不到这各色各样的同学了</p>
+<p>晚上喝了起码150的朗姆<br />
+再跑到safe way买牛奶，喝的晕晕的还是容易冲动消费呀。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-04</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>考试+Lab Tour</h1>
+<p>对了，昨天下午的coffee还是有点猛<br />
+我晚上2.30才睡着<br />
+[21:16:53]<br />
+今天ai的考试是真的离谱<br />
+我在想为什么选择题题干里会有这么多范围之外的题。交卷后听朋友交流才知道<br />
+原来有GPT出的原题。。怪不得他开课的时候说不管GPT，和着自己要用啊</p>
+<p>[21:20:30]<br />
+下午光学的课上完去lab里看了看<br />
+洞洞板上面插了好多各色的仪器。</p>
+<p>最有意思的还是教授讲自己小时候的故事<br />
+在香港快乐教育表演我的外交官父亲<br />
+台风大树砸屋，和维京朋友海上驰骋3个月<br />
+翘课哦。回到韩国，首尔大学政治动荡直接转到斯坦福。和李嘉诚的儿子谈笑风生。有点过于精彩了吧</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-03</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[17:01:55]<br />
+英语课又做presentation<br />
+我感觉超过了6min的限制，可能讲曝光<br />
+iOS，快门速度，光圈还是太技术了点，<br />
+感觉有好多人都没怎么听懂</p>
+<p>课后纠结去哪的时候，<br />
+被巴西的同学邀请了去他们的coffee实验室看看。人生第一次坐别人自行车的后座啊<br />
+加上书包我还是太沉了，压得轮毂压到轮胎了嘎嘎作响。<br />
+讲个几个有趣的点，原来这个coffee center是bunker改过来的，怕爆炸影响学生就放在了校园外。傍边的马场经常有赛马做私人飞机来</p>
+<p>有个app能够拍一张照片分析所有图片中有多少咖啡豆是有defect的，将咖啡豆倒到一个亮的盒子，从顶上拍照片。<br />
+尝了一杯ice cream加上cafe的种类，affogato<br />
+之前完全没有喝过，感觉比espresso好喝哦<br />
+有冰淇淋就没那么苦了</p>
+<p>[21:26:51]<br />
+我也是想到就记，<br />
+不想写就不写了，这样没压力</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-02</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>日常</h1>
+<p>[15:57:07]<br />
+下午去FedEx的邮寄点<br />
+退货的dropoff还是挺方便的，提前打印好信息到了码一扫就好了<br />
+open rice kitchen的韩国炒饭量是真的大<br />
+味道也还行，荷包蛋看着贼Q弹的，还有下午阳光的打光。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-12-01</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>每日</h1>
+<p>[23:07:05]<br />
+在图书馆写作业的一天<br />
+中午的口水鸡有点小辣，味道倒是可以的<br />
+晚上红烧牛肉咸但是入味</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-30</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>napa</h1>
+<p>[16:55:16]<br />
+第一杯，气泡酒，清爽<br />
+第二杯，风味独特，风味丰富，波本桶cheng<br />
+第三杯，闻起来有巧克力的气味，有点四<br />
+第四杯，纯粹的葡萄味，回甘有些许涩味。<br />
+第五杯，甜点酒，要盖过甜点的甜味，菠萝香味，入口时完全没有酒的酸涩<br />
+第二杯加了半杯，倒酒的老姐还跟我们开玩笑，要加了10刀</p>
+<p>喝到微醺的下一个阶段了，走直线有点困难了<br />
+坐车里大伙的话明显变多了。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-29</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>感恩节</h1>
+<p>[19:15:59]<br />
+大餐，［照片］<br />
+用朋友的针线缝了一下羽绒服的洞<br />
+没隔离袖子直接把袖子缝封住了，剪掉重搞。<br />
+后来我发现还有隔离层，不至于一次性都漏完了</p>
+<p>[00:34:16]<br />
+果然是被周总理喜爱的运动，<br />
+打牌从9点打到12点。牌运不太行，👻少了点</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-27</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>日常</h1>
+<p>[11:31:24]<br />
+出门的时候羽绒服被门框上的钉子勾了一下破了，白色的羽绒飘出来，飞速套上件帽衫跑步出门，1分钟后车就到车站了，差点错过。<br />
+[22:46:10]<br />
+晚上火锅，爽<br />
+油条，牛舌，黄喉<br />
+6点结束的课，课上基本就剩下我们国际生，<br />
+学校空空的，感觉像期末了<br />
+美国人对感恩节还是挺看重的啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-26</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>日常</h1>
+<p>[00:26:18]<br />
+这两天回家充分休息啊，列表里的视频又少了些。target饮料搞活动，4刀2大瓶，冰箱里拿出来，没留意，一开罐都喷出来了，喷泉。<br />
+哦，target门口停了好几辆救护车和警车</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-25</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>日常</h1>
+<p>[15:46:25]<br />
+在琴房听着音乐，手撑着睡了10分钟</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-23</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>日常</h1>
+<p>[00:33:31]<br />
+常了朋友的热托蒂<br />
+真的不太一样，热的whisky，加了蜂蜜甜甜的，真的容易一下子喝多。加上是用开水泡的所以拿到嘴前就非常有香味，热酒下肚也暖和食道和身子。<br />
+我最醉的一次，也可能是我自己想醉一点。<br />
+蝴蝶酥好吃，甜糯的</p>
+<p>[22:25:54]<br />
+听了场学校音乐社团的live house<br />
+很哄头，很爽，原创歌感觉在线，<br />
+还有经典爱而不得的苦情<br />
+录音机中记录的和现场的震动还是有很大差别</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-19</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>日常</h1>
+<p>[09:05:41]<br />
+8.40，窗外就有锯树车在工作<br />
+好吵啊，没法睡懒觉了<br />
+[22:32:07]<br />
+chipotle 墨西哥菜，物美价廉<br />
+晚上打牌，斗地主的时候手气不错啊<br />
+4把赢了三把。<br />
+后来打掼蛋很好玩的，因为我买的是魔术拍所以非常滑，还得搬开沙发才能拿到里面的牌。<br />
+关键是我们搬了一次还不够，找了两次才把牌找齐。我全程轰炸助攻。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-18</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>日常</h1>
+<p>[15:01:33]<br />
+和ai课paper presentation的<br />
+另外一个印度老哥聊了会<br />
+大家对这篇论文的看法都差不多啊。<br />
+原来房价在印度也很离谱。<br />
+他有一个视面试，但是没过（惨但是比我好</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-17</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>美国特色</h1>
+<p>[21:24:54]<br />
+今天自行车被偷了，锁丢在地上<br />
+主要是我那车很旧了，齿轮都锈了<br />
+右刹还没用，竟然也有人偷。<br />
+我们公寓还就在警察局对面</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-16</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>hiking</h1>
+<p>[15:36:44]<br />
+看完瀑布了，下到瀑布边小路有点泥泞<br />
+现在想起来都有点后怕，长曝光拍了一下瀑布<br />
+这荒郊野岭竟然有手机信号，<br />
+背光也美丽</p>
+<p>[15:45:37]<br />
+送我来的老哥原来是越南人，<br />
+祖父和父亲一起来的。<br />
+开着一台老Jaguar，挺有style的。自己修车还自己装了一个蓝牙电台。他还是他祖父在原车主梅奔换的时候换的。他还去非洲支教过。<br />
+我们还聊了一点语言相关的问题，方言在外真的会成为一种身份。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-15</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>日常</h1>
+<p>[18:34:03]<br />
+今天取药的时候发生了一点问题啊。<br />
+不知道是工作人员把我生日填错了还是系统的问题，把我保险信息填进去之后竟然报错了。<br />
+然后让我打保险卡上的电话，协商搞个好久，整个流程都快要大半个小时了，还好最后调好了。两个要总共付了20刀</p>
+<p>[00:35:27]<br />
+晚上去大华，看到了亲切的荠菜陷饺子和芹菜馅饺子。买了很多火锅的料，丸子鹌鹑蛋什么的，明天可能可以开锅了<br />
+周五大学生可以95折，每20块还送了2块代金券。我们前面的老哥很友好哦，直接把他的3张券都给我们了，加上我们自己的换了3份鸭掌。<br />
+旁边的麦当劳吃了6刀的穷鬼套餐。有两个奇怪的人，先问我们要吃的，要不到有自己买了，还好我们人多。有一个儿童区域，好多黑人小朋友在里面玩。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-14</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>忙碌的星期三</h1>
+<p>[00:49:53]<br />
+去医院医生非常nice，解释了两种药的区别并且让我去接受医保的药店买能便宜一点。</p>
+<p>回来的路上骑车，边骑边摘口罩，把眼镜摘了下来，然后我就在手忙脚乱的抓眼镜，差点把眼镜丢到地上。<br />
+第二个问题，我左手抓着眼镜碰不了刹车，然而我自行车只有左刹，直接傻眼，还好这路有叉出去的地方我骑上去停了下来。<br />
+[00:49:54]<br />
+考完抽象的考试去日料店吃饭<br />
+台积电趣事<br />
+20几台euv铺开<br />
+自动小车撞车wefer损失<br />
+小车太矮了撞到荷兰2.1的大高个<br />
+地震各种紧急事件</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-12</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[01:01:30]<br />
+下午在同学公寓的公共区域唱k<br />
+唱了两首难度有点高的曲子，一首起风了<br />
+嗓子要有点受不了了<br />
+innout 6.5刀双层汉堡当晚饭，味道也过得去<br />
+[23:18:47]<br />
+今天和不289的另一个老师聊了一下，<br />
+本来约在11.30am但是他爽约了<br />
+我4.30上完课去抓到了他<br />
+有点后悔没去上他的课去上英语课了，诶</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-11</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>日常</h1>
+<p>[09:00:38]<br />
+为啥我9点钟就醒了。。</p>
+<p>[09:04:52]<br />
+酒店标间，中间放上红外传感器和激光提示器(mission impossible style)，睡前谈话，能够拉近这两个人对于两性关系的体验吗？<br />
+昨天晚上1.30上床，聊到了2.30，睡醒整理昨天思路，也就两性，二元对立，未来个人的方向，不考虑社会地位自己想干的工作（不考虑钱和生活问题自己想干的事），为什么很多事都是浅尝则止。<br />
+这么写出来好像聊的话题还蛮广的，对话讨论的模式和根据list议题一个一个移动的感觉还是不太一样，和自己相关，思维会更加流畅</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-10</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>小长假第二天</h1>
+<p>[10:10:01]<br />
+视频<br />
+评分9.0！闪耀到“难以直视”的青春？浅谈恋爱番中运动元素的妙用！【泛式】<br />
+即使是恋爱番剧，也总是需要主线以外的主题，社团活动，运动会作为推动剂，其实所有剧都是这样。<br />
+[15:03:15]<br />
+去DT的philz Coffee尝了尝mint coffe<br />
+刚出来的时候咖啡味还是非常香的，薄荷味也不是非常明显，比星巴克的甜味压制好很多。顺滑的<br />
+就是小杯4.75刀，tax+tips要到6🔪了</p>
+<p>[20:34:09]<br />
+晚上餐厅角落竟然有一桌人在打guaidan<br />
+扑克的规则和家里一模一样。<br />
+红色小二能做任意牌，3带2没三代1，对桌一队<br />
+怀念家里打牌了，睹物思人了吧</p>
+<p>[20:38:13]<br />
+在路口换耳机，听到骑车路过的一男一女对话<br />
+名字，has a man ever able to make you come. 好开放啊</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-09</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>熬夜的一天</h1>
+<p>[11:06:02]<br />
+昨天1.30多突然有了想法<br />
+这想法起来了就很难压制<br />
+在厕所呆了1个小时<br />
+apex之前突然没了想法，<br />
+在椅子上刷了会电脑，peng，熟悉的气味<br />
+已经四点多了，以为彻底过了睡点睡不着了<br />
+在床上胡思乱想了一会还是睡着了<br />
+然而8点不到就醒了<br />
+[23:34:56]<br />
+晚上尝了不同的啤酒，在台球室<br />
+甜甜的完全不像酒，带点苦的，还有像没了咸味的酱油。喝到快要散伙的时候来了两位本科的同学来喝红酒，英雄所见略同啊。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-08</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>日常</h1>
+<p>23:03<br />
+完成<br />
+[15:47:29]<br />
+上午回忆在聊知识产权的事情<br />
+原来美国只是产权相关的文件公开后<br />
+还有一个月的冷静时间可以在美国注册<br />
+但是别的国家就不行了<br />
+教授在讲least enery principle<br />
+宣传光计算理论上能够比传统计算机快1000<br />
+倍，介绍了好多项目好听有意思的。<br />
+还在回答学生的问题的时候被另外啊一个教授<br />
+闯了进来。直接说you guys have to leave，l<br />
+have a class。气势汹汹啊，大家震惊。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-07</div>
+    <div class="weekday">周四</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>认识新朋友</h1>
+<p>[21:20:01]<br />
+今天下午做了挺多事的<br />
+看来我还是得在学校多呆呆才能多完成点事情<br />
+堵了两个教授，交流了一位+认识了另一位的博<br />
+士生。<br />
+下午因为英语老师要做手术，就没课。<br />
+去听了另外一节289的硬件课，在讲nested<br />
+network。就是如何层层嵌套利用不同等级的<br />
+buffer。buffer块的索引是真的麻烦。<br />
+教授描述buffer 块移动的手部动作特别有意<br />
+思。就像魔术师假装手贴在透明玻璃一样。<br />
+原来学校Art楼还有专门的音乐练习室，今天约<br />
+满了但是米哥约了明天的。<br />
+在mu坐了一会，我注意到背后桌有位女生在看Emily in Paris.我不止一次想站起来，但是站起来说什么呢？我偷看了你的屏幕，好像是<br />
+Emily in Paris.有这冲动但是没执行。<br />
+食堂出来，去堵另外一位老师，阴差阳错的捞到了他的博士生。我在门口犹豫要不要进去，和朋友聊天，见出来一位老哥面善就抓住问他是不是张老师组的，他惊讶道你咋知道。其实我以为他是我们新生聚会时候看到的另外一位同学。他是真的惊讶我是怎么发现了他。把他拐去吃饭了</p>
+<p>5个人一桌，来自五湖四海（都是南方人其<br />
+实）。各地口语都模仿了一遍。了解了一下心路历程，老哥经历好丰富的，本科香港转到美国。朋友还有去MIT的博士，羡慕。说很多做aerospace的人也是在做机器人。zhang老师还是挺人性化的，起码周六不用上班。最近开的组都是在做世界模型。说白了就是找规律。<br />
+大家都其乐融融啊。</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-06</div>
+    <div class="weekday">周三</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[12:39:15]<br />
+今天289听说只到了11个人，蓝州知道红州赢了情<br />
+绪普遍低落啊。<br />
+连续奖励自己三天，每天感觉确实不一样，要胖<br />
+了。<br />
+共和制转为君主制真的是一种跌落吗？还是只有这个定义是在共和制为霸权的前提下才成立的呢？<br />
+[23:41:16]<br />
+晚饭，聊了一点退路和坚定意志的事情<br />
+腾出时间组装了寝室窗帘风格的暑假，<br />
+把东西都搬了上去<br />
+终于把桌角清理干净了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-05</div>
+    <div class="weekday">周二</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>Election Day</h1>
+<p>[00:38:34]<br />
+今天同一时间一定会非常有趣<br />
+大选了<br />
+午饭去lat食堂吃<br />
+鸡肉碎放在饼上，肉味道不错饼有点一言难尽<br />
+西米露还行，蛋糕表面就太甜了。<br />
+晚餐tasty kitchen吃的两个套餐<br />
+叉烧和香妃白斩鸡<br />
+两个味道都不错，叉烧也不太油。<br />
+香妃🐔是第一次吃，之前白斩鸡都是斩酱油吃的，挺顺化的。就是小骨头有点多，我没意识到门牙咬下去差点没崩掉。下次还是吃叉烧吧</p>
+<p>[18:00:48]<br />
+尝试着语音输入ai梳理，比手机打效果好一点但是还要重修。</p>
+<p>今天election day，发生了很多事。首先，下午和主观master program的教授Diaz约在1.30见面，但我以为他会在advisor center，去那发现没人，再走到他办公室的时候已经1.46了。到教授门口听到他在给另一个学生指导，非常紧急，因为我2点10分还有另外一节课。这前置课程竟然没有明确的标准，要每个案例单独审核，就非常离谱。<br />
+第2点，我们英语课的presentation，哇，今天英语课两个小时全部的present。还好没有撞题，对各位同学之前的生活也有了更多了解。原来巴西的认为老哥是，家里是做农民的对农民非常敬佩。他就提到了农民，你想会比，班的城市居民，更加的relax对。需要很长时间才会出现结果的问题，有更深入的，了解心态会更加好吧。还知道我们专业原来另外那位女生是上交的，然后她就提到了食堂买个菜，一天只需要30块钱。震惊。不过我们那也是，只吃食堂的话。<br />
+自己讲的时候a的填充词用的多了些，别的还好。将住宿条件的区别，哦，还一次眼睛想看天花板，压制了一下<br />
+[20:39:01]<br />
+拿着相机在downtown拍照片<br />
+学校巴士的屏幕竟然都会投Election day <br />
+而且免费乘车一天。<br />
+[22:23:18]<br />
+还是川哥赢li，247票了。<br />
+不过我以为会更加波折一点。<br />
+中间还有段时间红票没变蓝变多了</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-03</div>
+    <div class="weekday">周日</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>冬令时</h1>
+<p>[07:18:11]<br />
+f1 日历上写2.30有排位赛<br />
+不知道是冬令时的2.30还是夏令<br />
+等到1.59分下一秒诶又变回了一点<br />
+我只撑到新1.30发现没有比赛就睡觉了<br />
+[21:37:30]<br />
+我发现我的灵感和动力真的是间歇性的<br />
+上午看完f1失落后到中午开始看列表里的视频<br />
+又看了好多。突然想整理一下过了半小时脑子里还剩多少，写了以下<br />
+Fact listing:<br />
+影视飓风<br />
+运动车辆车门和道路的剪辑<br />
+路遇一台车走遍欧洲的"老年团"<br />
+红酒<br />
+红白粉气泡<br />
+酒体，单宁<br />
+365天坚持画画对比的差异<br />
+82天的画365<br />
+扎克伯格的媒体形象变换<br />
+why nation fall<br />
+论证是机构的优势导致国家能够富强<br />
+但是论证的都只能是社会上存在的例子<br />
+这就是社会科学的局限和困境吧<br />
+[23:21:51]<br />
+微波炉的时间还停留在夏令时的12.30分<br />
+IPA，单倍双倍，三倍酒花<br />
+像泡茶，调味的茶包料先投再煮或发酵就会比较苦。要是后投则不会很苦但是料要加的就多很多<br />
+[23:32:01]<br />
+这25小时过得，好困</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2024-11-02</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><h1>游玩一日</h1>
+<p>[12:35:02]<br />
+dragon小笼包吃的太爽了</p>
+<p>[20:19:36]<br />
+今天玩得挺开心的。<br />
+去了3个大点。<br />
+还在英伟达门口停车拍了一通<br />
+用了用70-200f2.8 还是挺爽</p>
+<p>[22:14:39]<br />
+5个人，texas roadhouse<br />
+两块牛排，20oz和18oz，饱和香啊<br />
+特别是还有免费的面包，现烤很香</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2023-04-08</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>寝室还是日常比家吵<br />
+不过也许是不一样的味道吧</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2023-04-07</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>想写什么<br />
+但是忘了<br />
+梦见梦里的自己说服了自己<br />
+要做什么</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2023-03-20</div>
+    <div class="weekday">周一</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>[20:24:58]<br />
+咳嗽咳个不停<br />
+不太想刷题了<br />
+果然越不会做的越不想刷</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2023-03-18</div>
+    <div class="weekday">周六</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>流感了<br />
+晚上睡2小时就醒一次<br />
+😔</p></section>
+</article>
+
+
+<article class="diary">
+  <header class="meta">
+    <div class="date">2023-03-17</div>
+    <div class="weekday">周五</div>
+  </header>
+  <h1 class="title"></h1>
+  <section class="content"><p>人格分裂的开始</p></section>
+</article>
+
+  </div>
+
+  <footer class="footer">你的名字是？</footer>
+</div>
+
+<button class="btn to-top" onclick="window.scrollTo({top:0, behavior:'smooth'})">↑ 返回顶部</button>
+
+<script>
+const key = 'diary-theme';
+const toggleBtn = document.getElementById('toggle-theme');
+
+const apply = (mode) => {
+  if(mode === 'light' || mode === 'dark'){
+    document.documentElement.setAttribute('data-theme', mode);
+    localStorage.setItem(key, mode);
+  } else {
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+    localStorage.setItem(key,'auto');
+  }
+};
+toggleBtn?.addEventListener('click', ()=>{
+  const current = localStorage.getItem(key) || 'auto';
+  let next;
+  if(current === 'dark') next='light';
+  else next='dark';
+  apply(next);
+});
+apply(localStorage.getItem(key)||'auto');
+
+const searchInput = document.getElementById("searchInput");
+const searchBtn = document.getElementById("searchBtn");
+const diaries = document.querySelectorAll(".diary");
+
+function escapeRegExp(string){return string.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+
+diaries.forEach(d=>{
+  d.dataset.fullContent = d.querySelector(".content").innerHTML;
+  d.dataset.date = d.querySelector(".date").textContent.replace(/-/g,"");
+  d.dataset.expanded = "true";
+});
+
+function searchDiaries(){
+  const keyword = searchInput.value.trim();
+  diaries.forEach(d=>{
+    const contentElem = d.querySelector(".content");
+    const fullContent = d.dataset.fullContent;
+    const diaryDate = d.dataset.date;
+    let show = false;
+    if(/^\d{8}$/.test(keyword)) show = diaryDate===keyword;
+    else if(/^\d{4}-\d{2}-\d{2}$/.test(keyword)) show = diaryDate===keyword.replace(/-/g,"");
+    else if(keyword) show = fullContent.includes(keyword);
+    else show = true;
+
+    if(show){
+      d.style.display="block";
+      if(keyword && !/^\d{8}$|^\d{4}-\d{2}-\d{2}$/.test(keyword)){
+        d.dataset.expanded="false";
+        const regex = new RegExp(`(.{0,50})(${escapeRegExp(keyword)})(.{0,50})`,"gi");
+        const match = fullContent.replace(/\n/g," ").match(regex);
+        if(match){
+          const snippet = match.map(s=>s.replace(new RegExp(escapeRegExp(keyword),"gi"),`<mark>${keyword}</mark>`)).join(" ... ");
+          contentElem.innerHTML=snippet;
+        }
+      } else {
+        contentElem.innerHTML=fullContent;
+        d.dataset.expanded="true";
+      }
+    } else d.style.display="none";
+  });
+}
+
+searchBtn.addEventListener("click",searchDiaries);
+searchInput.addEventListener("keydown",(e)=>{if(e.key==="Enter") searchDiaries();});
+
+diaries.forEach(d=>{
+  d.addEventListener("click",()=>{
+    const contentElem=d.querySelector(".content");
+    if(d.dataset.expanded==="false"){
+      contentElem.innerHTML=d.dataset.fullContent;
+      d.dataset.expanded="true";
+    }
+  });
+});
+</script>
+<script>
+function countDiaryWords() {
+  let total = 0;
+  document.querySelectorAll(".diary .content").forEach(el => {
+    const text = el.innerText
+      .replace(/\s+/g, '')     // 去掉空白
+      .replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, ''); // 保留中英文和数字
+    total += text.length;
+  });
+  const wc = document.getElementById("wordCount");
+  if (wc) wc.textContent = `共${total}字`;
+}
+
+document.addEventListener("DOMContentLoaded", countDiaryWords);
+</script>
+
+</body>
+</html>

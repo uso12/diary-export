@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>你的日记 · 导出</title>
+<style>
+:root {
+  --bg: #f7f7fb; --paper: #fff; --ink: #141414; --muted: #6b7280;
+  --primary: #3b82f6; --radius: 14px; --shadow: 0 8px 24px rgba(17,24,39,.08);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  background: var(--bg); font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink); padding: 24px;
+}
+.card {
+  background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 40px 36px; width: 100%; max-width: 440px;
+}
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+.brand h1 { font-size: 20px; font-weight: 700; }
+.brand span { font-size: 13px; color: var(--muted); }
+label { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+input, select {
+  width: 100%; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px;
+  font-size: 15px; outline: none; transition: border-color .15s, box-shadow .15s;
+  background: var(--bg); color: var(--ink); margin-bottom: 16px;
+}
+input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59,130,246,.15); }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row .field { margin-bottom: 0; }
+.row input { margin-bottom: 0; }
+.field { margin-bottom: 16px; }
+.hint { font-size: 12px; color: var(--muted); margin-top: -10px; margin-bottom: 16px; }
+button {
+  width: 100%; padding: 12px; background: var(--primary); color: #fff;
+  border: none; border-radius: 10px; font-size: 15px; font-weight: 600;
+  cursor: pointer; transition: opacity .15s; margin-top: 4px;
+}
+button:hover { opacity: .88; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Progress */
+#progress { display: none; text-align: center; padding: 20px 0; }
+.spinner {
+  width: 36px; height: 36px; border: 3px solid #e5e7eb;
+  border-top-color: var(--primary); border-radius: 50%;
+  animation: spin .8s linear infinite; margin: 0 auto 14px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+#progress p { color: var(--muted); font-size: 14px; }
+
+/* Result */
+#result { display: none; text-align: center; padding: 8px 0; }
+.dl-btn {
+  display: inline-block; padding: 12px 28px; background: #10b981; color: #fff;
+  border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 15px;
+  transition: opacity .15s;
+}
+.dl-btn:hover { opacity: .88; }
+#result p { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+/* Error */
+#error { display: none; background: #fef2f2; border: 1px solid #fecaca;
+  border-radius: 10px; padding: 14px 16px; color: #dc2626; font-size: 14px; margin-top: 8px; }
+
+.privacy { font-size: 11px; color: var(--muted); text-align: center; margin-top: 20px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">
+    <h1>你的日记</h1>
+    <span>导出工具</span>
+  </div>
+
+  <form id="form">
+    <div class="field">
+      <label>邮箱</label>
+      <input type="email" name="email" placeholder="注册邮箱" required>
+    </div>
+    <div class="field">
+      <label>密码</label>
+      <input type="password" name="password" placeholder="账户密码" required>
+    </div>
+    <div class="field">
+      <label>导出对象</label>
+      <select name="target">
+        <option value="1">自己的日记</option>
+        <option value="2">搭档的日记</option>
+      </select>
+    </div>
+    <div class="row" style="margin-bottom:4px">
+      <div class="field">
+        <label>起始月份（可选）</label>
+        <input type="month" name="start_date">
+      </div>
+      <div class="field">
+        <label>结束月份（可选）</label>
+        <input type="month" name="end_date">
+      </div>
+    </div>
+    <p class="hint">不填则导出全部</p>
+    <button type="submit" id="submitBtn">开始导出</button>
+  </form>
+
+  <div id="progress">
+    <div class="spinner"></div>
+    <p id="progressMsg">处理中...</p>
+  </div>
+
+  <div id="result">
+    <a id="dlBtn" href="#" class="dl-btn">下载 diaries.zip</a>
+    <p>解压后打开 diaries.html 即可查看全部日记</p>
+    <button onclick="reset()" style="margin-top:14px;background:var(--muted)">重新导出</button>
+  </div>
+
+  <div id="error"></div>
+
+  <p class="privacy">账号和日记内容会经过服务器处理，请知悉。<br>导出完成后服务器不留存任何数据。</p>
+</div>
+
+<script>
+let pollTimer = null;
+
+document.getElementById('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target;
+  const data = new FormData(form);
+
+  document.getElementById('form').style.display = 'none';
+  document.getElementById('progress').style.display = 'block';
+  document.getElementById('error').style.display = 'none';
+
+  try {
+    const res = await fetch('/export', { method: 'POST', body: data });
+    const json = await res.json();
+    if (json.error) { showError(json.error); return; }
+
+    const jobId = json.job_id;
+    sessionStorage.setItem('jobId', jobId);
+    pollTimer = setInterval(() => poll(jobId), 2000);
+  } catch (err) {
+    showError('网络错误，请重试');
+  }
+});
+
+async function poll(jobId) {
+  try {
+    const res = await fetch(`/status/${jobId}`);
+    const data = await res.json();
+    document.getElementById('progressMsg').textContent = data.message || '处理中...';
+
+    if (data.status === 'done') {
+      clearInterval(pollTimer);
+      document.getElementById('progress').style.display = 'none';
+      document.getElementById('dlBtn').href = `/download/${jobId}`;
+      document.getElementById('result').style.display = 'block';
+    } else if (data.status === 'error') {
+      clearInterval(pollTimer);
+      showError(data.error || '导出失败');
+    }
+  } catch (err) {
+    // 网络抖动，下次继续轮询
+  }
+}
+
+function showError(msg) {
+  document.getElementById('progress').style.display = 'none';
+  document.getElementById('form').style.display = 'block';
+  const el = document.getElementById('error');
+  el.textContent = '错误：' + msg;
+  el.style.display = 'block';
+}
+
+function reset() {
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('form').style.display = 'block';
+  document.getElementById('form').reset();
+}
+</script>
+</body>
+</html>

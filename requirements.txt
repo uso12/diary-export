@@ -1,0 +1,7 @@
+flask
+gunicorn
+requests
+tqdm
+pycryptodome
+markdown
+urllib3
